@@ -440,81 +440,269 @@ fileInput.addEventListener("change", (e) => {
   if (file) handleUploadedFile(file);
 });
 
+function rtfToText(rtf) {
+  let out = rtf
+    .replace(/\\par[d]?\b/g, "\n")
+    .replace(/\\tab\b/g, "\t")
+    .replace(/\\line\b/g, "\n")
+    .replace(/\\u(-?\d+)\??/g, (_, code) => {
+      const n = Number(code);
+      return String.fromCharCode(n < 0 ? n + 65536 : n);
+    })
+    .replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => {
+      try {
+        return new TextDecoder("windows-1258").decode(new Uint8Array([parseInt(hex, 16)]));
+      } catch {
+        return "";
+      }
+    })
+    .replace(/\{\\[^{}]*\}/g, "")
+    .replace(/\\[a-zA-Z]+-?\d* ?/g, "")
+    .replace(/[{}]/g, "");
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+async function parseDocxArrayBuffer(buf, meta) {
+  if (typeof JSZip === "undefined") {
+    throw new Error("Chưa tải được thư viện đọc .docx (JSZip). Kiểm tra kết nối mạng hoặc dán văn bản ở mục bên dưới.");
+  }
+  const zip = await JSZip.loadAsync(buf);
+  const docXml = await zip.file("word/document.xml")?.async("string");
+  if (!docXml) throw new Error("Tệp .docx không hợp lệ (thiếu word/document.xml).");
+
+  const parser = new DOMParser();
+  const xml = parser.parseFromString(docXml, "application/xml");
+  meta.tableCount = xml.getElementsByTagName("w:tbl").length;
+  meta.mediaCount = Object.keys(zip.files).filter(k => k.startsWith("word/media/") && !zip.files[k].dir).length;
+
+  const relsXml = await zip.file("word/_rels/document.xml.rels")?.async("string");
+  if (relsXml) {
+    const rXml = parser.parseFromString(relsXml, "application/xml");
+    const rels = Array.from(rXml.getElementsByTagName("Relationship"));
+    meta.linkCount = rels.filter(r =>
+      (r.getAttribute("TargetMode") || "").toLowerCase() === "external" ||
+      /^https?:/i.test(r.getAttribute("Target") || "")
+    ).length;
+  }
+
+  const commentsXml = await zip.file("word/comments.xml")?.async("string");
+  if (commentsXml) {
+    const cXml = parser.parseFromString(commentsXml, "application/xml");
+    meta.existingComments = Array.from(cXml.getElementsByTagName("w:comment")).map(c => ({
+      author: c.getAttribute("w:author") || "Người nhận xét",
+      date: (c.getAttribute("w:date") || "").slice(0, 10),
+      text: (c.textContent || "").trim()
+    })).filter(c => c.text);
+  }
+
+  const paragraphs = Array.from(xml.getElementsByTagName("w:p"));
+  return paragraphs.map(p => p.textContent).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+async function parseOdtArrayBuffer(buf, meta) {
+  if (typeof JSZip === "undefined") {
+    throw new Error("Chưa tải được thư viện giải nén (JSZip).");
+  }
+  const zip = await JSZip.loadAsync(buf);
+  const contentXml = await zip.file("content.xml")?.async("string");
+  if (!contentXml) throw new Error("Tệp .odt không hợp lệ (thiếu content.xml).");
+  const parser = new DOMParser();
+  const xml = parser.parseFromString(contentXml, "application/xml");
+  meta.tableCount = xml.getElementsByTagName("table:table").length;
+  meta.mediaCount = Object.keys(zip.files).filter(k => k.startsWith("Pictures/") && !zip.files[k].dir).length;
+  meta.linkCount = xml.getElementsByTagName("text:a").length;
+  const paragraphs = Array.from(xml.querySelectorAll("text\\:p, text\\:h, p, h"));
+  return paragraphs.map(p => p.textContent).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+async function parsePdfArrayBuffer(buf, meta) {
+  if (typeof pdfjsLib === "undefined") {
+    throw new Error("Chưa tải được thư viện đọc PDF (pdf.js). Kiểm tra kết nối mạng hoặc thử tải lại trang.");
+  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  meta.pageCount = pdf.numPages;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    let line = "";
+    let lastY = null;
+    for (const item of tc.items) {
+      const y = item.transform ? Math.round(item.transform[5]) : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+        line += "\n";
+      } else if (line && !line.endsWith(" ") && !line.endsWith("\n")) {
+        line += " ";
+      }
+      line += item.str || "";
+      lastY = y;
+    }
+    pages.push(line);
+  }
+  return pages.join("\n\n").trim();
+}
+
 async function handleUploadedFile(file) {
-  document.getElementById("loaded-file-name").innerHTML = `Đang kiểm tra: <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB)...`;
+  const statusEl = document.getElementById("loaded-file-name");
+  statusEl.innerHTML = `Đang đọc tệp: <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB)...`;
+
+  const lowerName = file.name.toLowerCase();
+  const ext = lowerName.includes(".") ? lowerName.split(".").pop() : "";
 
   const meta = {
     fileName: file.name,
-    isDocx: file.name.toLowerCase().endsWith(".docx"),
+    isDocx: ext === "docx",
+    ext,
     mediaCount: 0,
     tableCount: 0,
     linkCount: 0,
+    pageCount: 0,
     existingComments: [],
     wordCount: 0
   };
 
   let text = "";
 
-  if (meta.isDocx) {
-    if (typeof JSZip === "undefined") {
-      alert("Chưa tải xong thư viện đọc .docx. Hãy kiểm tra kết nối mạng hoặc dán văn bản ở mục bên dưới.");
+  try {
+    if (ext === "doc") {
+      statusEl.innerHTML = `⚠️ Tệp <strong>.doc</strong> (Word 97–2003 nhị phân cũ) không đọc trực tiếp an toàn trên trình duyệt. Hãy mở bằng Word / Google Docs rồi chọn <strong>Lưu thành .docx</strong> hoặc <strong>.pdf</strong> và tải lại.`;
       return;
+    } else if (ext === "docx") {
+      text = await parseDocxArrayBuffer(await file.arrayBuffer(), meta);
+    } else if (ext === "odt") {
+      text = await parseOdtArrayBuffer(await file.arrayBuffer(), meta);
+    } else if (ext === "pdf") {
+      text = await parsePdfArrayBuffer(await file.arrayBuffer(), meta);
+    } else if (ext === "rtf") {
+      text = rtfToText(await file.text());
+    } else if (ext === "html" || ext === "htm") {
+      const html = await file.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      meta.tableCount = doc.querySelectorAll("table").length;
+      meta.mediaCount = doc.querySelectorAll("img").length;
+      meta.linkCount = doc.querySelectorAll("a[href]").length;
+      text = (doc.body?.innerText || doc.body?.textContent || "").trim();
+    } else {
+      text = await file.text();
     }
-    try {
-      const buf = await file.arrayBuffer();
-      const zip = await JSZip.loadAsync(buf);
-      const docXml = await zip.file("word/document.xml")?.async("string");
-      if (!docXml) {
-        alert("Tệp .docx không hợp lệ (thiếu word/document.xml).");
-        return;
-      }
+  } catch (err) {
+    statusEl.innerHTML = `❌ Lỗi đọc tệp <strong>${escapeHtml(file.name)}</strong>: ${escapeHtml(err.message)}`;
+    return;
+  }
 
-      const parser = new DOMParser();
-      const xml = parser.parseFromString(docXml, "application/xml");
-
-      // Tables
-      meta.tableCount = xml.getElementsByTagName("w:tbl").length;
-
-      // Media images
-      meta.mediaCount = Object.keys(zip.files).filter(k => k.startsWith("word/media/") && !zip.files[k].dir).length;
-
-      // Hyperlinks
-      const relsXml = await zip.file("word/_rels/document.xml.rels")?.async("string");
-      if (relsXml) {
-        const rXml = parser.parseFromString(relsXml, "application/xml");
-        const rels = Array.from(rXml.getElementsByTagName("Relationship"));
-        meta.linkCount = rels.filter(r => (r.getAttribute("TargetMode") || "").toLowerCase() === "external" || /^https?:/i.test(r.getAttribute("Target") || "")).length;
-      }
-
-      // Existing Word comments
-      const commentsXml = await zip.file("word/comments.xml")?.async("string");
-      if (commentsXml) {
-        const cXml = parser.parseFromString(commentsXml, "application/xml");
-        meta.existingComments = Array.from(cXml.getElementsByTagName("w:comment")).map(c => ({
-          author: c.getAttribute("w:author") || "Người nhận xét",
-          date: (c.getAttribute("w:date") || "").slice(0, 10),
-          text: (c.textContent || "").trim()
-        })).filter(c => c.text);
-      }
-
-      // Extract paragraphs preserving line breaks
-      const paragraphs = Array.from(xml.getElementsByTagName("w:p"));
-      text = paragraphs.map(p => p.textContent).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-    } catch (err) {
-      alert("Không đọc được tệp .docx: " + err.message);
-      return;
-    }
-  } else {
-    text = await file.text();
+  if (!text.trim()) {
+    statusEl.innerHTML = `⚠️ Không trích xuất được chữ từ <strong>${escapeHtml(file.name)}</strong> (nếu là PDF scan ảnh, hãy xuất bản văn bản hoặc dán text).`;
+    return;
   }
 
   meta.wordCount = text.split(/\s+/).filter(Boolean).length;
   meta.linkCount += (text.match(/https?:\/\/[^\s)]+/gi) || []).length;
 
   document.getElementById("khbd-text").value = text;
-  document.getElementById("loaded-file-name").innerHTML = `✅ Đã kiểm tra: <strong>${escapeHtml(file.name)}</strong> (${meta.wordCount.toLocaleString("vi-VN")} từ)`;
+  statusEl.innerHTML = `✅ Đã kiểm tra: <strong>${escapeHtml(file.name)}</strong> (${meta.wordCount.toLocaleString("vi-VN")} từ${meta.pageCount ? `, ${meta.pageCount} trang` : ""})`;
   runScan(meta);
 }
+
+// ==========================================
+// GOOGLE DOCS & WORD ONLINE LINK LOADER
+// ==========================================
+function extractGoogleDocId(url) {
+  const m = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/i);
+  return m ? m[1] : null;
+}
+
+function isWordOnlineUrl(url) {
+  return /(onedrive\.live\.com|1drv\.ms|sharepoint\.com|office\.com|officeapps\.live\.com)/i.test(url);
+}
+
+function showUrlFeedback(html, isErr = false) {
+  const el = document.getElementById("url-feedback");
+  el.innerHTML = html;
+  el.classList.remove("hidden");
+  el.classList.toggle("err", isErr);
+}
+
+document.getElementById("btn-fetch-url").addEventListener("click", async () => {
+  const rawUrl = document.getElementById("doc-url-input").value.trim();
+  if (!rawUrl) {
+    showUrlFeedback("Vui lòng dán đường dẫn Google Docs hoặc Word Online / OneDrive.", true);
+    return;
+  }
+
+  const gId = extractGoogleDocId(rawUrl);
+  if (gId) {
+    const docxExport = `https://docs.google.com/document/d/${gId}/export?format=docx`;
+    const txtExport = `https://docs.google.com/document/d/${gId}/export?format=txt`;
+    showUrlFeedback("⏳ Đang tải nội dung từ Google Docs...");
+
+    try {
+      const res = await fetch(docxExport, { mode: "cors" });
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        const meta = {
+          fileName: `google-doc-${gId.slice(0, 8)}.docx`,
+          isDocx: true,
+          ext: "docx",
+          mediaCount: 0,
+          tableCount: 0,
+          linkCount: 0,
+          pageCount: 0,
+          existingComments: [],
+          wordCount: 0
+        };
+        const text = await parseDocxArrayBuffer(buf, meta);
+        meta.wordCount = text.split(/\s+/).filter(Boolean).length;
+        meta.linkCount += (text.match(/https?:\/\/[^\s)]+/gi) || []).length;
+        document.getElementById("khbd-text").value = text;
+        showUrlFeedback(`✅ Đã tải thành công từ Google Docs (${meta.wordCount.toLocaleString("vi-VN")} từ)!`);
+        runScan(meta);
+        return;
+      }
+      throw new Error(`HTTP ${res.status}`);
+    } catch {
+      // Fallback: show 1-click download links (CORS or private doc)
+      showUrlFeedback(
+        `Google Docs chưa cho trình duyệt đọc trực tiếp (do quyền riêng tư hoặc chặn CORS). ` +
+        `Đảm bảo tài liệu đã bật <em>“Bất kì ai có đường liên kết đều xem được”</em>, rồi bấm ` +
+        `<a href="${escapeHtml(docxExport)}" target="_blank" rel="noopener">⬇️ Tải nhanh .docx</a> ` +
+        `hoặc <a href="${escapeHtml(txtExport)}" target="_blank" rel="noopener">tải .txt</a> rồi kéo thả vào khung trên.`,
+        true
+      );
+      return;
+    }
+  }
+
+  if (isWordOnlineUrl(rawUrl)) {
+    const dlUrl = rawUrl.includes("?") ? `${rawUrl}&download=1` : `${rawUrl}?download=1`;
+    showUrlFeedback(
+      `Word trên web (OneDrive / SharePoint HNUE) luôn yêu cầu đăng nhập Microsoft & chặn trình duyệt bên ngoài tự tải (CORS). ` +
+      `Bạn bấm <a href="${escapeHtml(dlUrl)}" target="_blank" rel="noopener">⬇️ Tải tệp .docx từ OneDrive</a> ` +
+      `(hoặc mở link → <strong>Tệp → Tạo bản sao → Tải xuống</strong>) rồi kéo thả vào khung trên để web tự chấm đầy đủ ảnh, bảng, link &amp; comment Word!`,
+      false
+    );
+    return;
+  }
+
+  // Generic direct URL attempt (.docx / .pdf / .txt)
+  showUrlFeedback("⏳ Đang thử tải trực tiếp từ đường dẫn...");
+  try {
+    const res = await fetch(rawUrl, { mode: "cors" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const guessedName = rawUrl.split("/").pop()?.split("?")[0] || "bai-lam.docx";
+    const file = new File([blob], guessedName, { type: blob.type });
+    showUrlFeedback(`✅ Đã tải <strong>${escapeHtml(guessedName)}</strong>, đang kiểm tra...`);
+    await handleUploadedFile(file);
+  } catch {
+    showUrlFeedback(
+      `Không tải trực tiếp được đường dẫn này do chính sách bảo mật CORS của trang gốc. ` +
+      `Hãy <a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener">mở link tải tệp về máy</a> rồi kéo thả vào khung trên nhé.`,
+      true
+    );
+  }
+});
 
 document.getElementById("btn-load-sample").addEventListener("click", () => {
   document.getElementById("khbd-text").value = SAMPLE_KHBD;

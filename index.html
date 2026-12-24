@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kiểm Duyệt KHBD Tin học 9, 10, 11, 12 | KNTT</title>
   <meta name="description" content="Tải lên tệp KHBD (.docx) Tin học lớp 9, 10, 11, 12 để web tự động kiểm tra, chấm điểm theo CV 5512, TT 02/2025, CV 3456, CT GDPT 2018 và góp ý trợ giảng HNUE." />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -74,16 +75,25 @@
       <div class="card hero-upload">
         <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Kéo thả hoặc chọn tệp KHBD .docx để kiểm tra">
           <div class="drop-icon">📄</div>
-          <div class="drop-title">Kéo &amp; thả tệp KHBD <code>.docx</code> vào đây để web tự chấm</div>
-          <div class="drop-sub">Hoặc bấm để chọn tệp <code>.docx</code> / <code>.txt</code> · Phân tích hoàn toàn trên trình duyệt (riêng tư, không tải bài lên server ngoài)</div>
+          <div class="drop-title">Kéo &amp; thả tệp KHBD vào đây để web tự chấm</div>
+          <div class="drop-sub">Hỗ trợ: <code>.docx</code>, <code>.pdf</code>, <code>.odt</code>, <code>.rtf</code>, <code>.html</code>, <code>.txt</code>, <code>.md</code> · Phân tích trực tiếp trên trình duyệt (riêng tư, không tải bài lên server ngoài)</div>
           <div class="drop-actions">
             <label class="btn btn-primary file-btn">
-              <input type="file" id="docx-input" accept=".docx,.txt,.md" />
-              📎 Chọn tệp bài làm (.docx)
+              <input type="file" id="docx-input" accept=".docx,.doc,.pdf,.odt,.rtf,.html,.htm,.txt,.md" />
+              📎 Chọn tệp bài làm
             </label>
             <button type="button" class="btn btn-secondary" id="btn-load-sample">✨ Thử với bài mẫu lỗi</button>
           </div>
           <div id="loaded-file-name" class="file-status muted">Chưa chọn tệp nào</div>
+        </div>
+
+        <div class="url-bar">
+          <div class="url-bar-label">🔗 Hoặc dán link <strong>Google Docs</strong> / <strong>Word trên web (OneDrive / SharePoint)</strong>:</div>
+          <div class="url-bar-row">
+            <input type="url" id="doc-url-input" placeholder="https://docs.google.com/document/d/... hoặc link Word Online / OneDrive" />
+            <button type="button" class="btn btn-primary" id="btn-fetch-url">🌐 Đọc &amp; Chấm từ link</button>
+          </div>
+          <div id="url-feedback" class="url-feedback muted hidden"></div>
         </div>
 
         <details class="paste-details">
@@ -385,7 +395,7 @@
     </div>
   </footer>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
