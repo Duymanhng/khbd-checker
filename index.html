@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kiểm Duyệt KHBD Tin học 9, 10, 11, 12 | KNTT</title>
   <meta name="description" content="Tải lên tệp KHBD (.docx) Tin học lớp 9, 10, 11, 12 để web tự động kiểm tra, chấm điểm theo CV 5512, TT 02/2025, CV 3456, CT GDPT 2018 và góp ý trợ giảng HNUE." />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -21,9 +23,13 @@
           </p>
         </div>
       </div>
-      <div class="student-card">
-        <div><strong>Nguyễn Duy Mạnh</strong></div>
-        <div class="muted" id="student-meta">MSV: 745102063 · Lớp 9 · 1 tiết (45 phút)</div>
+      <div class="student-card" id="user-card">
+        <div class="user-card-top">
+          <strong id="user-display-name">Chưa đăng nhập</strong>
+          <button type="button" class="btn-link-light" id="btn-open-login">Đổi</button>
+        </div>
+        <div class="muted" id="student-meta">Lớp 9 · 1 tiết (45 phút)</div>
+        <div class="sync-badge" id="sync-badge">💾 Lưu cục bộ</div>
       </div>
     </div>
     <div class="container config-bar">
@@ -62,6 +68,7 @@
   <nav class="tabs-bar" aria-label="Điều hướng chính">
     <div class="container tabs-inner">
       <button class="tab-btn active" data-tab="scanner">📤 Tải Bài &amp; Chấm Tự Động</button>
+      <button class="tab-btn" data-tab="history">📜 Lịch Sử Chấm (<span id="history-count-badge">0</span>)</button>
       <button class="tab-btn" data-tab="checklist">✅ Checklist Chi Tiết</button>
       <button class="tab-btn" data-tab="circulars">⚖️ Thông Tư &amp; Chuẩn 2025–2026</button>
       <button class="tab-btn" data-tab="comments">💬 Kho Góp Ý Trợ Giảng</button>
@@ -87,20 +94,31 @@
           <div id="loaded-file-name" class="file-status muted">Chưa chọn tệp nào</div>
         </div>
 
+        <div id="staged-bar" class="staged-bar hidden">
+          <div class="staged-info">
+            <div class="staged-title" id="staged-title">📄 Đã nạp tệp</div>
+            <div class="staged-meta" id="staged-meta"></div>
+          </div>
+          <div class="staged-actions">
+            <button type="button" class="btn btn-grade" id="btn-grade-now">🚀 Chấm bài ngay</button>
+            <button type="button" class="btn btn-secondary" id="btn-clear-staged">✖ Hủy tệp</button>
+          </div>
+        </div>
+
         <div class="url-bar">
           <div class="url-bar-label">🔗 Hoặc dán link <strong>Google Docs</strong> / <strong>Word trên web (OneDrive / SharePoint)</strong>:</div>
           <div class="url-bar-row">
             <input type="url" id="doc-url-input" placeholder="https://docs.google.com/document/d/... hoặc link Word Online / OneDrive" />
-            <button type="button" class="btn btn-primary" id="btn-fetch-url">🌐 Đọc &amp; Chấm từ link</button>
+            <button type="button" class="btn btn-secondary" id="btn-fetch-url">🌐 Nạp từ link</button>
           </div>
           <div id="url-feedback" class="url-feedback muted hidden"></div>
         </div>
 
         <details class="paste-details">
           <summary>Hoặc dán trực tiếp nội dung văn bản (nếu chưa có tệp .docx)</summary>
-          <textarea id="khbd-text" rows="9" placeholder="Dán nội dung KHBD vào đây rồi bấm Chấm bài..."></textarea>
+          <textarea id="khbd-text" rows="9" placeholder="Dán nội dung KHBD vào đây rồi bấm Chấm bài ngay..."></textarea>
           <div class="paste-actions">
-            <button type="button" class="btn btn-primary" id="btn-run-scan">🔍 Kiểm tra nội dung đã dán</button>
+            <button type="button" class="btn btn-grade" id="btn-run-scan">🚀 Chấm nội dung đã dán</button>
           </div>
         </details>
       </div>
@@ -140,6 +158,24 @@
           <h3>💬 Comment Word có sẵn trong tệp bạn vừa tải lên</h3>
           <div id="existing-comments-list"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="results-header">
+          <div>
+            <h2>📜 Lịch sử các lần chấm</h2>
+            <p class="muted" id="history-owner-note" style="margin:0;">Lưu theo tài khoản Họ tên + Lớp trên trình duyệt (và đồng bộ Firebase nếu đã cấu hình).</p>
+          </div>
+          <div class="action-group">
+            <button type="button" class="btn btn-secondary" id="btn-open-fb-cfg">☁️ Cấu hình Firebase</button>
+            <button type="button" class="btn btn-secondary" id="btn-refresh-cloud">🔄 Tải lại từ Cloud</button>
+            <button type="button" class="btn btn-danger-outline" id="btn-clear-history">🗑️ Xóa lịch sử</button>
+          </div>
+        </div>
+        <div id="history-container"></div>
       </div>
     </section>
 
@@ -395,7 +431,47 @@
     </div>
   </footer>
 
-  <script src="data.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <!-- LOGIN MODAL (Name + Class like quiz apps) -->
+  <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-box">
+      <h2 id="login-title">👤 Thông tin người kiểm tra</h2>
+      <p class="muted">Nhập <strong>Họ tên</strong> và <strong>Lớp</strong> (giống bài quiz) để lưu riêng lịch sử các lần chấm của bạn trên máy và đồng bộ Firebase.</p>
+      <label class="form-field">
+        <span>Họ và tên *</span>
+        <input type="text" id="login-name" placeholder="Ví dụ: Nguyễn Duy Mạnh" />
+      </label>
+      <label class="form-field">
+        <span>Lớp / Khóa *</span>
+        <input type="text" id="login-class" placeholder="Ví dụ: K74A / Tin học 9A" />
+      </label>
+      <label class="form-field">
+        <span>Mã sinh viên / Ghi chú (tuỳ chọn)</span>
+        <input type="text" id="login-msv" placeholder="Ví dụ: 745102063" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-login">Đóng</button>
+        <button type="button" class="btn btn-primary" id="btn-save-login">✅ Lưu &amp; Bắt đầu chấm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE CONFIG MODAL -->
+  <div id="fb-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div class="modal-box">
+      <h2 id="fb-title">☁️ Cấu hình Firebase Firestore</h2>
+      <p class="muted">Dán đối tượng JSON <code>firebaseConfig</code> từ Firebase Console (Project Settings → Web App) để bật đồng bộ Cloud theo Họ tên + Lớp. Nếu để trống, web vẫn lưu lịch sử bình thường trên trình duyệt.</p>
+      <textarea id="fb-config-input" rows="8" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+      <div id="fb-status-msg" class="url-feedback hidden"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger-outline" id="btn-clear-fb-cfg">Gỡ cấu hình</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-fb">Đóng</button>
+        <button type="button" class="btn btn-primary" id="btn-save-fb-cfg">💾 Lưu &amp; Kết nối</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="firebase-config.js?v=5"></script>
+  <script src="data.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

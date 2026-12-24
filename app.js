@@ -1,5 +1,8 @@
 const STORAGE_KEY = "khbd_tin9_bai4_checker_v1";
 const CFG_KEY = "khbd_multi_grade_cfg_v1";
+const USER_KEY = "khbd_user_profile_v1";
+const FB_CFG_KEY = "khbd_firebase_cfg_v1";
+const HISTORY_PREFIX = "khbd_scan_history_v1_";
 
 function loadState() {
   try {
@@ -22,10 +25,104 @@ function loadCfg() {
   }
 }
 
+function loadUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
 let state = loadState();
 let cfg = loadCfg();
+let currentUser = loadUser();
+let stagedDoc = null;
 let lastScan = null;
 let currentSevFilter = "all";
+let firestoreDb = null;
+
+function userSlug(u) {
+  if (!u || !u.name) return "guest";
+  const raw = `${u.name}_${u.className || ""}`.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return raw || "guest";
+}
+
+function historyStorageKey() {
+  return HISTORY_PREFIX + userSlug(currentUser);
+}
+
+function loadLocalHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(historyStorageKey())) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalHistory(list) {
+  try {
+    localStorage.setItem(historyStorageKey(), JSON.stringify(list.slice(0, 40)));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function initFirebase() {
+  let fbCfg = window.KHBD_FIREBASE_CONFIG || null;
+  if (!fbCfg) {
+    try {
+      const saved = localStorage.getItem(FB_CFG_KEY);
+      if (saved) fbCfg = JSON.parse(saved);
+    } catch {
+      fbCfg = null;
+    }
+  }
+  const badge = document.getElementById("sync-badge");
+  if (!fbCfg || !fbCfg.projectId) {
+    firestoreDb = null;
+    if (badge) badge.textContent = "💾 Lưu cục bộ (chưa gắn Firebase)";
+    return false;
+  }
+  if (typeof firebase === "undefined" || !firebase.firestore) {
+    firestoreDb = null;
+    if (badge) badge.textContent = "⚠️ Chưa tải được SDK Firebase";
+    return false;
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(fbCfg);
+    firestoreDb = firebase.firestore();
+    if (badge) badge.textContent = `☁️ Firebase: ${fbCfg.projectId}`;
+    return true;
+  } catch (e) {
+    firestoreDb = null;
+    if (badge) badge.textContent = "⚠️ Lỗi kết nối Firebase";
+    return false;
+  }
+}
+
+function renderUserBadge() {
+  const nameEl = document.getElementById("user-display-name");
+  if (!nameEl) return;
+  if (currentUser && currentUser.name) {
+    nameEl.textContent = `${currentUser.name} (${currentUser.className})`;
+  } else {
+    nameEl.textContent = "Khách (chưa đăng nhập)";
+  }
+  const ownerNote = document.getElementById("history-owner-note");
+  if (ownerNote) {
+    ownerNote.textContent = currentUser && currentUser.name
+      ? `Lịch sử của: ${currentUser.name} – Lớp ${currentUser.className}${currentUser.msv ? ` (${currentUser.msv})` : ""}`
+      : "Đang lưu ở chế độ Khách. Bấm “Đổi” trên góc phải để nhập Họ tên + Lớp.";
+  }
+  updateHistoryBadge();
+}
+
+function updateHistoryBadge() {
+  const el = document.getElementById("history-count-badge");
+  if (el) el.textContent = loadLocalHistory().length;
+}
 
 function saveCfg() {
   localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
@@ -601,9 +698,47 @@ async function handleUploadedFile(file) {
   meta.linkCount += (text.match(/https?:\/\/[^\s)]+/gi) || []).length;
 
   document.getElementById("khbd-text").value = text;
-  statusEl.innerHTML = `✅ Đã kiểm tra: <strong>${escapeHtml(file.name)}</strong> (${meta.wordCount.toLocaleString("vi-VN")} từ${meta.pageCount ? `, ${meta.pageCount} trang` : ""})`;
-  runScan(meta);
+  stageDocument(meta, text);
 }
+
+function stageDocument(meta, text) {
+  stagedDoc = { meta, text };
+  const statusEl = document.getElementById("loaded-file-name");
+  statusEl.innerHTML = `📎 Đã sẵn sàng: <strong>${escapeHtml(meta.fileName)}</strong> — bấm <strong>“🚀 Chấm bài ngay”</strong> bên dưới để bắt đầu kiểm tra.`;
+
+  const bar = document.getElementById("staged-bar");
+  bar.classList.remove("hidden");
+  document.getElementById("staged-title").textContent = `📄 Đã nạp: ${meta.fileName}`;
+  const parts = [`${meta.wordCount.toLocaleString("vi-VN")} từ`];
+  if (meta.pageCount) parts.push(`${meta.pageCount} trang`);
+  if (meta.isDocx || meta.ext === "odt" || meta.ext === "html" || meta.ext === "htm") {
+    parts.push(`${meta.tableCount} bảng`);
+    parts.push(`${meta.mediaCount} ảnh`);
+    parts.push(`${meta.linkCount} link`);
+  }
+  if (meta.existingComments && meta.existingComments.length) {
+    parts.push(`${meta.existingComments.length} cmt Word có sẵn`);
+  }
+  document.getElementById("staged-meta").textContent = parts.join(" · ");
+}
+
+function clearStaged() {
+  stagedDoc = null;
+  document.getElementById("staged-bar").classList.add("hidden");
+  document.getElementById("loaded-file-name").textContent = "Chưa chọn tệp nào";
+  document.getElementById("docx-input").value = "";
+}
+
+document.getElementById("btn-grade-now").addEventListener("click", () => {
+  if (!stagedDoc) {
+    alert("Chưa có tệp nào được nạp.");
+    return;
+  }
+  document.getElementById("khbd-text").value = stagedDoc.text;
+  runScan(stagedDoc.meta, true);
+});
+
+document.getElementById("btn-clear-staged").addEventListener("click", clearStaged);
 
 // ==========================================
 // GOOGLE DOCS & WORD ONLINE LINK LOADER
@@ -656,8 +791,8 @@ document.getElementById("btn-fetch-url").addEventListener("click", async () => {
         meta.wordCount = text.split(/\s+/).filter(Boolean).length;
         meta.linkCount += (text.match(/https?:\/\/[^\s)]+/gi) || []).length;
         document.getElementById("khbd-text").value = text;
-        showUrlFeedback(`✅ Đã tải thành công từ Google Docs (${meta.wordCount.toLocaleString("vi-VN")} từ)!`);
-        runScan(meta);
+        showUrlFeedback(`✅ Đã nạp từ Google Docs (${meta.wordCount.toLocaleString("vi-VN")} từ). Bấm <strong>“🚀 Chấm bài ngay”</strong> để chấm!`);
+        stageDocument(meta, text);
         return;
       }
       throw new Error(`HTTP ${res.status}`);
@@ -706,41 +841,60 @@ document.getElementById("btn-fetch-url").addEventListener("click", async () => {
 
 document.getElementById("btn-load-sample").addEventListener("click", () => {
   document.getElementById("khbd-text").value = SAMPLE_KHBD;
-  document.getElementById("loaded-file-name").innerHTML = `✨ Đang kiểm tra: <strong>Văn bản mẫu chứa lỗi thường gặp</strong>`;
-  runScan({
+  stageDocument({
     fileName: "mau-loi-khbd-bai4.txt",
     isDocx: false,
+    ext: "txt",
     mediaCount: 0,
     tableCount: 0,
     linkCount: 0,
+    pageCount: 0,
     existingComments: [],
     wordCount: SAMPLE_KHBD.split(/\s+/).filter(Boolean).length
-  });
+  }, SAMPLE_KHBD);
 });
 
 document.getElementById("btn-run-scan").addEventListener("click", () => {
   const raw = document.getElementById("khbd-text").value;
   if (!raw.trim()) {
-    alert("Vui lòng dán nội dung KHBD hoặc tải tệp .docx trước khi kiểm tra.");
+    alert("Vui lòng dán nội dung KHBD hoặc tải tệp trước khi chấm.");
     return;
   }
   runScan({
     fileName: "noi-dung-dan-truc-tiep.txt",
     isDocx: false,
+    ext: "txt",
     mediaCount: 0,
     tableCount: 0,
     linkCount: (raw.match(/https?:\/\/[^\s)]+/gi) || []).length,
+    pageCount: 0,
     existingComments: [],
     wordCount: raw.split(/\s+/).filter(Boolean).length
-  });
+  }, true);
 });
+
+function findQuote(text, re) {
+  const m = text.match(re);
+  if (!m || m.index == null) return "";
+  const lines = text.split("\n");
+  const pos = m.index;
+  let acc = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const lineLen = lines[i].length + 1;
+    if (pos < acc + lineLen) {
+      const q = lines[i].trim().slice(0, 140);
+      return `Dòng ${i + 1}: “${q}${lines[i].length > 140 ? "..." : ""}”`;
+    }
+    acc += lineLen;
+  }
+  return `“${m[0].slice(0, 120)}”`;
+}
 
 // ==========================================
 // DEEP AUTO-GRADING ENGINE (Grades 9–12)
 // ==========================================
-function runScan(meta) {
+function runScan(meta, saveToHistory = false) {
   const raw = document.getElementById("khbd-text").value;
-  const lower = raw.toLowerCase();
   const prof = getProfile();
   const lesson = getLesson();
   const mins = targetMinutes();
@@ -748,22 +902,26 @@ function runScan(meta) {
   const wrongLevel = expectedLevel === "TC2" ? "NC1" : "TC2";
   const findings = [];
 
-  const add = (group, level, weight, title, snippet = "", checkId = null) => {
-    findings.push({ group, level, weight, title, snippet, checkId });
+  const add = (group, level, weight, title, snippet = "", checkId = null, quote = "", fix = "") => {
+    findings.push({ group, level, weight, title, snippet, checkId, quote, fix });
   };
 
   // --- GROUP A: THÔNG TIN CHUNG ---
-  if (/kết\s+nối\s+tri\s+thức\s+và\s+cuộc\s+sống/i.test(raw)) {
+  const wrongBookRe = /kết\s+nối\s+tri\s+thức\s+và\s+cuộc\s+sống/i;
+  if (wrongBookRe.test(raw)) {
     add("A. Phần đầu – Thông tin chung", "error", 6,
-      "Sai tên bộ sách (lỗi TA Na Nguyễn từng bắt)",
-      "Tìm thấy “Kết nối tri thức VÀ cuộc sống” → sửa thành “Kết nối tri thức VỚI cuộc sống”.", "h1");
+      "Sai tên bộ sách (lỗi TA Na Nguyễn đã bắt ở Tuần 13)",
+      "Không có bộ sách “Kết nối tri thức VÀ cuộc sống”.", "h1",
+      findQuote(raw, wrongBookRe),
+      "Đổi chữ “và” thành “với”: Bộ sách: Kết nối tri thức với cuộc sống.");
   } else if (/kết\s+nối\s+tri\s+thức\s+với\s+cuộc\s+sống/i.test(raw)) {
     add("A. Phần đầu – Thông tin chung", "ok", 6,
       "Tên bộ sách đúng chuẩn: “Kết nối tri thức với cuộc sống”", "", "h1");
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 4,
       "Chưa thấy dòng ghi tên bộ sách",
-      "Thêm dòng: Bộ sách: Kết nối tri thức với cuộc sống.", "h1");
+      "TA Tuần 8 yêu cầu ghi rõ dòng Bộ sách ở phần đầu KHBD.", "h1", "",
+      "Thêm dòng: Bộ sách: Kết nối tri thức với cuộc sống.");
   }
 
   if (cfg.grade === "9" && lesson.id === "b4") {
@@ -772,22 +930,27 @@ function runScan(meta) {
     } else if (/chủ\s+đề\s+d\b/i.test(raw)) {
       add("A. Phần đầu – Thông tin chung", "warning", 4,
         "Ghi “Chủ đề D” thay vì “Chủ đề 3” của SGK KNTT",
-        "TA Tuần 8 nhắc: theo sách KNTT lớp 9 là Chủ đề 3 (CT 2018 mới kí hiệu là Chủ đề D).", "h2");
+        "Trong SGK Tin học 9 KNTT là Chủ đề 3 (CT 2018 mới kí hiệu là Chủ đề D).", "h2",
+        findQuote(raw, /chủ\s+đề\s+d\b/i),
+        "Sửa tiêu đề thành: CHỦ ĐỀ 3: ĐẠO ĐỨC, PHÁP LUẬT VÀ VĂN HOÁ TRONG MÔI TRƯỜNG SỐ.");
     } else {
       add("A. Phần đầu – Thông tin chung", "warning", 4,
-        "Chưa thấy tên Chủ đề 3: Đạo đức, pháp luật và văn hoá trong môi trường số", "", "h2");
+        "Chưa thấy tên Chủ đề 3", "", "h2", "",
+        "Thêm dòng: CHỦ ĐỀ 3: ĐẠO ĐỨC, PHÁP LUẬT VÀ VĂN HOÁ TRONG MÔI TRƯỜNG SỐ.");
     }
   } else if (new RegExp(`lớp\\s*[:\\s]*${cfg.grade}\\b|tin\\s*học\\s*${cfg.grade}\\b`, "i").test(raw)) {
     add("A. Phần đầu – Thông tin chung", "ok", 4, `Khớp khối lớp đã chọn: Lớp ${cfg.grade}`, "", "h2");
   } else {
-    add("A. Phần đầu – Thông tin chung", "warning", 4, `Chưa thấy ghi rõ “Lớp ${cfg.grade}” / “Tin học ${cfg.grade}”`, "", "h2");
+    add("A. Phần đầu – Thông tin chung", "warning", 4, `Chưa thấy ghi rõ “Lớp ${cfg.grade}” / “Tin học ${cfg.grade}”`, "", "h2", "",
+      `Thêm dòng: Môn học: Tin học; Lớp: ${cfg.grade}.`);
   }
 
   if (lesson.matchRegex.test(raw)) {
     add("A. Phần đầu – Thông tin chung", "ok", 3, `Khớp bài học / chế độ: ${lesson.name}`, "", "h3");
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 3,
-      `Chưa thấy đúng tên “${lesson.name}” (kiểm tra lại dropdown chọn bài ở đầu trang)`, "", "h3");
+      `Chưa thấy đúng tên “${lesson.name}”`,
+      "Kiểm tra lại tiêu đề bài học trong file hoặc đổi bài học ở thanh chọn trên đầu trang.", "h3");
   }
 
   if (new RegExp(`${cfg.periods}\\s*tiết|${mins}\\s*phút`, "i").test(raw)) {
@@ -795,15 +958,17 @@ function runScan(meta) {
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 3,
       `Chưa ghi rõ thời lượng ${cfg.periods} tiết (${mins} phút)`,
-      `Nếu trích từ bài dài hơn, hãy ghi rõ “Tiết 1/2 (45 phút)” hoặc đổi bộ chọn Thời lượng ở đầu trang.`, "h3");
+      "TA yêu cầu ghi rõ thời lượng và tiết mấy nếu bài gốc nhiều tiết.", "h3", "",
+      `Thêm dòng: Thời lượng: ${cfg.periods} tiết (${mins} phút).`);
   }
 
   if (Number(cfg.grade) >= 10) {
     if (/định\s*hướng/i.test(raw)) {
-      add("A. Phần đầu – Thông tin chung", "ok", 2, "Đã ghi rõ dòng Định hướng (Tin học ứng dụng / Khoa học máy tính)", "", "h3");
+      add("A. Phần đầu – Thông tin chung", "ok", 2, "Đã ghi rõ dòng Định hướng (ICT / CS)", "", "h3");
     } else {
       add("A. Phần đầu – Thông tin chung", "warning", 2,
-        "Với KHBD THPT (Lớp 10–12), nên ghi rõ dòng Định hướng (ICT / CS) theo CT 2018", "", "h3");
+        "Chưa ghi dòng Định hướng (THPT Lớp 10–12)", "", "h3", "",
+        "Thêm dòng: Định hướng: Tin học ứng dụng (hoặc Khoa học máy tính).");
     }
   }
 
@@ -814,17 +979,18 @@ function runScan(meta) {
     const objLower = objText.toLowerCase();
     add("B. Mục I – Mục tiêu", "ok", 4, "Có đầy đủ Mục I. Mục tiêu", "", "o1");
 
-    const vague = ["nắm được", "hiểu được", "biết được"].filter(v => objLower.includes(v));
-    if (vague.length) {
+    const vagueFound = ["nắm được", "hiểu được", "biết được"].filter(v => objLower.includes(v));
+    if (vagueFound.length) {
       add("B. Mục I – Mục tiêu", "error", 8,
-        `Mục tiêu còn dùng động từ mơ hồ: ${vague.join(", ")}`,
-        "Theo NHỮNG LƯU Ý KHI LÀM KHBD.docx: mục Kiến thức bỏ hẳn động từ; mục Năng lực đổi sang động từ đo được (trình bày được, nêu được, phân biệt được...).", "o1");
+        `Mục tiêu chứa động từ mơ hồ không đo đếm được: ${vagueFound.join(", ")}`,
+        "Theo NHỮNG LƯU Ý KHI LÀM KHBD.docx & TA Tuần 8, tuyệt đối không dùng “nắm được, hiểu được, biết được”.", "o1",
+        findQuote(raw, new RegExp(vagueFound.join("|"), "i")),
+        "Mục 1 (Về kiến thức): xóa hẳn động từ, giữ đơn vị kiến thức. Mục 2 (Năng lực): đổi sang động từ đo được (trình bày được, nêu được, phân biệt được, giải thích được...).");
     } else {
       add("B. Mục I – Mục tiêu", "ok", 8,
         "Mục tiêu không dính động từ mơ hồ (“nắm được / hiểu được / biết được”)", "", "o1");
     }
 
-    // Lesson-specific YCCĐ
     if (lesson.yccd.length) {
       const missingYccd = lesson.yccd.filter(y => !y.kw.test(objLower)).map(y => y.short);
       if (!missingYccd.length) {
@@ -833,51 +999,58 @@ function runScan(meta) {
       } else {
         add("B. Mục I – Mục tiêu", "warning", 6,
           `Có thể thiếu YCCĐ CT GDPT 2018: ${missingYccd.join("; ")}`,
-          `Đối chiếu nguyên văn YCCĐ ở tab Khung Gợi Ý Lớp ${cfg.grade}.`, "o2");
+          `Cần đối chiếu nguyên văn Thông tư 32/2018 ở tab Khung Gợi Ý Lớp ${cfg.grade}.`, "o2", "",
+          "Bổ sung đầy đủ các ý YCCĐ còn thiếu vào mục 1 (Kiến thức) và mục 2a (Năng lực Tin học).");
       }
     }
 
-    // NLa-NLe
     if (/nl[a-e]\b/i.test(objText)) {
-      add("B. Mục I – Mục tiêu", "ok", 5,
-        "Có khai báo mã năng lực Tin học (NLa–NLe)", "", "o3");
+      add("B. Mục I – Mục tiêu", "ok", 5, "Có khai báo mã năng lực Tin học (NLa–NLe)", "", "o3");
     } else {
       add("B. Mục I – Mục tiêu", "warning", 5,
-        `Chưa khai báo mã thành phần năng lực Tin học (gợi ý: ${lesson.nlHint})`, "", "o3");
+        `Chưa khai báo mã thành phần năng lực Tin học`, "", "o3", "",
+        `Thêm mã năng lực phù hợp: ${lesson.nlHint}.`);
     }
 
-    // NLS TT 02/2025 level-aware (TC2 vs NC1)
-    const hasExpected = new RegExp(`\\b[1-6]\\.[1-6]\\.${expectedLevel}[a-z]?\\b`, "i").test(objText);
-    const hasWrong = new RegExp(`\\b[1-6]\\.[1-6]\\.${wrongLevel}[a-z]?\\b`, "i").test(objText);
-    if (hasWrong) {
+    const expectedRe = new RegExp(`\\b[1-6]\\.[1-6]\\.${expectedLevel}[a-z]?\\b`, "i");
+    const wrongRe = new RegExp(`\\b[1-6]\\.[1-6]\\.${wrongLevel}[a-z]?\\b`, "i");
+    if (wrongRe.test(objText)) {
       add("B. Mục I – Mục tiêu", "error", 6,
         `Dùng sai bậc Năng lực số cho Lớp ${cfg.grade}: phát hiện mã ${wrongLevel} (đúng phải là ${expectedLevel})`,
-        `Theo TT 02/2025 & CV 3456: Lớp 8–9 dùng mức TC2; Lớp 10–12 dùng mức NC1. Gợi ý: ${lesson.nlsCodes.join(", ")}.`, "o4");
-    } else if (hasExpected || /(02\/2025|3456)/i.test(objText)) {
+        "Theo TT 02/2025 & CV 3456: Lớp 8–9 là mức TC2; Lớp 10–12 là mức NC1.", "o4",
+        findQuote(objText, wrongRe),
+        `Đổi sang mã mức ${expectedLevel}, gợi ý cho bài này: ${lesson.nlsCodes.join(", ")}.`);
+    } else if (expectedRe.test(objText) || /(02\/2025|3456)/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "ok", 6,
         `Có đối chiếu Năng lực số đúng chuẩn ${expectedLevel} (TT 02/2025 & CV 3456)`, "", "o4");
     } else if (/năng\s*lực\s*số/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "error", 6,
-        `Có mục Năng lực số nhưng chưa thấy mã chỉ báo ${expectedLevel} (TT 02/2025 & CV 3456)`,
-        `TA Na Nguyễn: “Sai NL số, phải đối chiếu TT 02/2025”. Mã gợi ý Lớp ${cfg.grade}: ${lesson.nlsCodes.join(", ")}.`, "o4");
+        `Có mục Năng lực số nhưng chưa đúng chuẩn ${expectedLevel} (TT 02/2025 & CV 3456)`,
+        "TA Na Nguyễn (Tuần 13): “Sai NL số, phải đối chiếu TT 02/2025. Nếu chưa biết viết thì không cần thêm vào.”", "o4",
+        findQuote(objText, /năng\s*lực\s*số/i),
+        `Gắn đúng mã chỉ báo ${expectedLevel}: ${lesson.nlsCodes.join(", ")}.`);
     } else {
       add("B. Mục I – Mục tiêu", "warning", 6,
-        `Chưa bổ sung Năng lực số theo TT 02/2025 & CV 3456 (gợi ý ${expectedLevel}: ${lesson.nlsCodes.join(", ")})`, "", "o4");
+        `Chưa bổ sung Năng lực số theo TT 02/2025 & CV 3456`, "", "o4", "",
+        `Gợi ý mã ${expectedLevel} cho Lớp ${cfg.grade}: ${lesson.nlsCodes.join(", ")}.`);
     }
 
     if (/năng\s*lực\s*chung|giao\s*tiếp\s*và\s*hợp\s*tác|giải\s*quyết\s*vấn\s*đề/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "ok", 3, "Có mục Năng lực chung", "", "o5");
     } else {
-      add("B. Mục I – Mục tiêu", "warning", 3, "Chưa thấy mục Năng lực chung gắn với bài học", "", "o5");
+      add("B. Mục I – Mục tiêu", "warning", 3, "Chưa thấy mục Năng lực chung", "", "o5", "",
+        "Chọn biểu hiện Năng lực chung trong CT Tổng thể 2018 rồi gắn đuôi cụ thể vào nhiệm vụ của bài này.");
     }
 
     if (/phẩm\s*chất/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "ok", 3, "Có mục Phẩm chất", "", "o6");
     } else {
-      add("B. Mục I – Mục tiêu", "error", 3, "Thiếu mục 3. Về phẩm chất", "", "o6");
+      add("B. Mục I – Mục tiêu", "error", 3, "Thiếu mục 3. Về phẩm chất", "Bắt buộc theo CV 5512 Phụ lục IV.", "o6", "",
+        "Thêm mục 3. Về phẩm chất (VD: Trách nhiệm, Trung thực, Chăm chỉ) gắn hành vi cụ thể của HS.");
     }
   } else {
-    add("B. Mục I – Mục tiêu", "error", 20, "Thiếu hẳn mục I. MỤC TIÊU (sai khung CV 5512)", "", "o1");
+    add("B. Mục I – Mục tiêu", "error", 20, "Thiếu hẳn mục I. MỤC TIÊU (sai khung CV 5512)", "", "o1", "",
+      "Thêm mục I. MỤC TIÊU gồm: 1. Về kiến thức, 2. Về năng lực, 3. Về phẩm chất.");
   }
 
   // --- GROUP C: MỤC II – THIẾT BỊ & HỌC LIỆU ---
@@ -889,10 +1062,13 @@ function runScan(meta) {
     const matText = matMatch[0];
     add("C. Mục II – Thiết bị dạy học & Học liệu", "ok", 4, "Có mục II. Thiết bị dạy học và học liệu", "", "m1");
 
-    if (/nghiên\s+cứu\s+nội\s+dung/i.test(matText)) {
+    const verbMatRe = /nghiên\s+cứu\s+nội\s+dung/i;
+    if (verbMatRe.test(matText)) {
       add("C. Mục II – Thiết bị dạy học & Học liệu", "error", 5,
         "Dùng động từ “Nghiên cứu nội dung” trong mục Học liệu",
-        "TA Na Nguyễn (Tuần 13): Không dùng động từ ở đây, chỉ liệt kê thiết bị & học liệu.", "m3");
+        "TA Na Nguyễn (Tuần 13): Không dùng động từ ở đây vì không phải thiết bị hay học liệu.", "m3",
+        findQuote(matText, verbMatRe),
+        "Xóa cụm này, chỉ liệt kê danh từ: SGK (ghi rõ trang), slide bài giảng (có link), PHT, giấy A0/A4, bút dạ...");
     }
 
     const checks1to1 = [
@@ -904,11 +1080,12 @@ function runScan(meta) {
     const missingItems = checks1to1.filter(c => c.procRe.test(procText) && !c.matRe.test(matText)).map(c => c.label);
     if (missingItems.length) {
       add("C. Mục II – Thiết bị dạy học & Học liệu", "error", 6,
-        `Mục III có dùng nhưng Mục II CHƯA khai báo: ${missingItems.join(", ")}`,
-        "Lỗi đúng như TA Na Nguyễn bắt ở Tuần 13 (“Chưa có giấy A0/A4, bút dạ mặc dù có yêu cầu HS trình bày trên giấy”).", "m1");
+        `Mục III có sử dụng nhưng Mục II CHƯA khai báo: ${missingItems.join(", ")}`,
+        "Nguyên tắc: phần dưới dùng gì thì phần trên phải liệt kê đủ.", "m1", "",
+        `Bổ sung ngay “${missingItems.join(", ")}” vào mục II. Thiết bị dạy học và học liệu.`);
     } else {
       add("C. Mục II – Thiết bị dạy học & Học liệu", "ok", 6,
-        "Không phát hiện lệch học liệu (A0/A4/bút dạ/PHT) giữa Mục II và Mục III", "", "m1");
+        "Khớp học liệu cơ bản (A0/A4/bút dạ/PHT) giữa Mục II và Mục III", "", "m1");
     }
 
     if (meta.linkCount > 0) {
@@ -917,17 +1094,19 @@ function runScan(meta) {
     } else {
       add("C. Mục II – Thiết bị dạy học & Học liệu", "warning", 4,
         "Không thấy link slide / học liệu số đính kèm",
-        "TA Tuần 13: “Không thấy link slide…”. Nên gắn link Google Slides / Canva / Drive (nhớ mở quyền xem).", "m2");
+        "TA Tuần 13 bắt lỗi: “Không thấy link slide…”.", "m2", "",
+        "Gắn link Google Slides / Canva / Drive (đã mở quyền xem) cạnh dòng Slide bài giảng.");
     }
 
-    if (meta.isDocx) {
+    if (meta.isDocx || meta.ext === "odt") {
       if (meta.mediaCount > 0) {
         add("C. Mục II – Thiết bị dạy học & Học liệu", "ok", 4,
-          `Tệp .docx có ${meta.mediaCount} hình ảnh/tư liệu trực quan nhúng sẵn`, "", "m4");
+          `Tệp có ${meta.mediaCount} hình ảnh/tư liệu trực quan nhúng sẵn`, "", "m4");
       } else {
         add("C. Mục II – Thiết bị dạy học & Học liệu", "warning", 4,
-          "Tệp .docx chưa có ảnh minh họa trực quan nào",
-          "TA Tuần 13 khuyên nên chèn ảnh chụp màn hình mô phỏng tin giả, bình luận xúc phạm, lừa đảo... thay vì chỉ viết văn bản.", "m4");
+          "Tệp chưa có hình ảnh minh họa trực quan nào",
+          "TA Tuần 13 khuyên dùng ảnh chụp màn hình mô phỏng tình huống thay vì chỉ viết văn bản dài.", "m4", "",
+          "Chèn thêm ảnh chụp màn hình minh họa tin giả, bình luận xúc phạm hoặc sơ đồ trực quan.");
       }
     }
   } else {
@@ -947,14 +1126,16 @@ function runScan(meta) {
     if (!missActs.length) {
       add(groupD, "ok", 6, "Có đủ 4 hoạt động theo khung CV 5512", "", "p2");
     } else {
-      add(groupD, "error", 6, `Thiếu hoạt động: ${missActs.join(", ")}`, "", "p2");
+      add(groupD, "error", 6, `Thiếu hoạt động: ${missActs.join(", ")}`, "", "p2", "",
+        "Bổ sung đủ 4 hoạt động: Khởi động, Hình thành kiến thức, Luyện tập, Vận dụng.");
     }
 
     const missingSteps = [1, 2, 3, 4].filter(n => !new RegExp(`bước\\s*${n}\\b`, "i").test(procText));
     if (!missingSteps.length) {
       add(groupD, "ok", 5, "Trình bày đủ Bước 1–4 trong tổ chức thực hiện", "", "p6");
     } else {
-      add(groupD, "warning", 5, `Thiếu nhãn bước: Bước ${missingSteps.join(", ")}`, "", "p6");
+      add(groupD, "warning", 5, `Thiếu nhãn bước: Bước ${missingSteps.join(", ")}`, "", "p6", "",
+        "Ghi rõ 4 bước: Chuyển giao nhiệm vụ → Thực hiện nhiệm vụ → Báo cáo, thảo luận → Kết luận, nhận định (kèm số phút).");
     }
 
     const actTimes = [...procText.matchAll(/(?:^|\n)\s*(?:[1-4]\.\s*)?(?:hoạt\s*động|hđ)\s*(?:[1-4]|khởi\s*động|hình\s*thành|luyện\s*tập|vận\s*dụng)[^\n]{0,70}?\((\d{1,3})\s*(?:phút|p|')\)/gi)].map(m => Number(m[1]));
@@ -965,32 +1146,40 @@ function runScan(meta) {
       } else {
         add(groupD, "warning", 8,
           `Tổng số phút ở tiêu đề hoạt động = ${sum} phút (khác ${mins} phút cho ${cfg.periods} tiết)`,
-          `Các mốc đọc được: ${actTimes.join(" + ")} phút. Kiểm tra lại để đảm bảo không cộng trùng hoạt động con hoặc chọn lại Thời lượng ở đầu trang.`, "p1");
+          `Các mốc đọc được: ${actTimes.join(" + ")} phút.`, "p1", "",
+          `Điều chỉnh phân bổ phút để cộng đúng ${mins} phút (hoặc đổi lại Thời lượng ở thanh trên).`);
       }
     } else {
       add(groupD, "warning", 8,
         "Chưa ghi rõ số phút dạng “(X phút)” ở đầu mỗi hoạt động",
-        "TA yêu cầu ghi rõ thời lượng cho cả hoạt động lẫn từng bước.", "p1");
+        "TA yêu cầu ghi rõ thời lượng cho cả hoạt động lẫn từng bước.", "p1", "",
+        "Thêm (5 phút), (25 phút)... ngay sau tên từng hoạt động và từng Bước 1–4.");
     }
 
     if (/dự\s*kiến\s*(câu\s*)?trả\s*lời/i.test(procText) && /xử\s*l[íy]\s*của\s*g(iáo\s*)?v(iên)?/i.test(procText)) {
       add(groupD, "ok", 4, "Có bảng Dự kiến câu trả lời của HS & Xử lý của GV", "", "p5");
     } else {
       add(groupD, "warning", 4,
-        "Chưa thấy đầy đủ cặp mục “Dự kiến câu trả lời” và “Xử lý của GV”",
+        "Chưa thấy đầy đủ bảng “Dự kiến câu trả lời” và “Xử lý của GV”",
         "Theo hướng dẫn HNUE, phần Sản phẩm nên lập bảng gồm phương án HS trả lời đúng, trả lời sai và cách xử lí của GV.", "p5");
     }
 
-    if (/\bnhóm\s+(10|11|12)\b/i.test(procText)) {
+    const bigGroupRe = /\bnhóm\s+(10|11|12)\b/i;
+    if (bigGroupRe.test(procText)) {
       add(groupD, "warning", 4,
         "Phát hiện nhóm đông (10–12 HS)",
-        "TA Tuần 13 nhắc: nhóm đông + nhiệm vụ đơn giản dễ ỷ lại; HĐ Luyện tập nên làm cá nhân hoặc cặp đôi.", "p7");
+        "TA Tuần 13 nhắc: nhóm đông + nhiệm vụ đơn giản dễ ỷ lại.", "p7",
+        findQuote(procText, bigGroupRe),
+        "Nên chia nhóm 4–6 HS cho HĐ thảo luận hoặc làm cá nhân ở HĐ Luyện tập.");
     }
 
-    if (/giấy\s*nháp/i.test(procText)) {
+    const draftRe = /giấy\s*nháp/i;
+    if (draftRe.test(procText)) {
       add(groupD, "warning", 3,
         "Có yêu cầu ghi sản phẩm trên “giấy nháp”",
-        "TA Tuần 13: Sản phẩm ghi giấy nháp khó trình bày/đánh giá → nên đổi sang Phiếu học tập.", "p5");
+        "TA Tuần 13: Sản phẩm ghi giấy nháp khó trình bày, đối chiếu & chấm điểm.", "p5",
+        findQuote(procText, draftRe),
+        "Đổi thành Phiếu học tập số X (Phụ lục) hoặc giấy A0/A4.");
     }
   } else {
     add(groupD, "error", 20, "Thiếu hẳn mục III. TIẾN TRÌNH DẠY HỌC", "", "p1");
@@ -1007,7 +1196,8 @@ function runScan(meta) {
     const missingPht = [...usedPht].filter(n => !definedPht.has(n));
     if (missingPht.length) {
       add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "error", 6,
-        `Mục III gọi Phiếu học tập số ${missingPht.join(", ")} nhưng Mục IV không thấy`, "", "a1");
+        `Mục III gọi Phiếu học tập số ${missingPht.join(", ")} nhưng Mục IV không thấy`, "", "a1", "",
+        `Bổ sung mẫu Phiếu học tập số ${missingPht.join(", ")} vào Mục IV. Phụ lục.`);
     } else if (usedPht.size) {
       add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "ok", 6,
         `Khớp số lượng Phiếu học tập đã gọi (số ${[...usedPht].sort().join(", ")})`, "", "a1");
@@ -1020,27 +1210,31 @@ function runScan(meta) {
       } else {
         add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "warning", 4,
           "Rubric / Phiếu đánh giá chưa ghi rõ sử dụng ở hoạt động nào",
-          "Lỗi TA Na Nguyễn bắt ở Tuần 13.", "a2");
+          "Lỗi TA Na Nguyễn bắt ở Tuần 13.", "a2",
+          findQuote(appText, /rubric|phiếu\s*đánh\s*giá/i),
+          "Ghi rõ dưới tiêu đề Rubric: “(Sử dụng để đánh giá sản phẩm ở Hoạt động 4: Vận dụng)”.");
       }
     }
   } else {
     add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "warning", 6,
-      "Chưa thấy mục IV. Phụ lục (Phiếu học tập / Rubric đánh giá)", "", "a1");
+      "Chưa thấy mục IV. Phụ lục (Phiếu học tập / Rubric đánh giá)", "", "a1", "",
+      "Thêm mục IV. PHỤ LỤC chứa đầy đủ Phiếu học tập và Rubric.");
   }
 
-  // Typos
+  // Typos with exact quotes
   const typos = [
-    { re: /\btrang\s+wed\b|\bwed\b/i, msg: "Lỗi chính tả “wed” → sửa thành “web”." },
-    { re: /\bdơ\s+tay\b/i, msg: "Lỗi chính tả “dơ tay” → sửa thành “giơ tay”." },
-    { re: /\bphóng\s+ngừa\b/i, msg: "Lỗi chính tả “phóng ngừa” → sửa thành “phòng ngừa”." },
-    { re: /\bbắt\s+trên\s+mạng\b/i, msg: "Thiếu chữ: “bắt trên mạng” → sửa thành “bắt nạt trên mạng”." }
+    { re: /\btrang\s+wed\b|\bwed\b/i, msg: "Lỗi chính tả “wed”", fix: "Sửa “wed” → “web”." },
+    { re: /\bdơ\s+tay\b/i, msg: "Lỗi chính tả “dơ tay”", fix: "Sửa “dơ tay” → “giơ tay”." },
+    { re: /\bphóng\s+ngừa\b/i, msg: "Lỗi chính tả “phóng ngừa”", fix: "Sửa “phóng ngừa” → “phòng ngừa”." },
+    { re: /\bbắt\s+trên\s+mạng\b/i, msg: "Thiếu từ “bắt trên mạng”", fix: "Sửa thành “bắt nạt trên mạng”." }
   ];
   const hitTypos = typos.filter(t => t.re.test(raw));
   if (!hitTypos.length) {
     add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "ok", 4,
       "Không phát hiện lỗi chính tả quen thuộc (wed / dơ tay / phóng ngừa / bắt trên mạng)", "", "a4");
   } else {
-    hitTypos.forEach(t => add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "error", 3, t.msg, "", "a4"));
+    hitTypos.forEach(t => add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "error", 3,
+      t.msg, "Lỗi đánh máy từng xuất hiện trong sản phẩm mẫu.", "a4", findQuote(raw, t.re), t.fix));
   }
 
   // Multiple choice longest option
@@ -1055,10 +1249,13 @@ function runScan(meta) {
     const sorted = [...lens].sort((a, b) => b - a);
     if (sorted[0] > 40 && sorted[0] > sorted[1] * 2.1) {
       mcIssues++;
-      const winner = ["A", "B", "C", "D"][lens.indexOf(Math.max(...lens))];
+      const winIdx = lens.indexOf(Math.max(...lens));
+      const winner = ["A", "B", "C", "D"][winIdx];
       add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "warning", 3,
         `Câu trắc nghiệm #${idx + 1}: Phương án ${winner} dài vượt trội so với các phương án nhiễu`,
-        "Nên cân bằng độ dài 4 phương án để tránh lộ đáp án đúng.", "a3");
+        "Đáp án đúng dài hơn hẳn rất dễ đoán bằng mẹo loại trừ.", "a3",
+        `Phương án ${winner}: “${opts[winIdx].slice(0, 120)}${opts[winIdx].length > 120 ? "..." : ""}”`,
+        "Rút gọn phương án dài hoặc viết thêm chi tiết hợp lí cho 3 phương án nhiễu.");
     }
   });
   if (mcBlocks.length && mcIssues === 0) {
@@ -1079,6 +1276,10 @@ function runScan(meta) {
   currentSevFilter = "all";
   document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c.dataset.sev === "all"));
   renderScanResults(lastScan);
+
+  if (saveToHistory) {
+    saveScanToHistory(lastScan);
+  }
 }
 
 function renderScanResults(scan) {
@@ -1140,7 +1341,9 @@ function renderScanResults(scan) {
             <div class="finding-title">
               ${f.level === "error" ? "❌" : f.level === "warning" ? "⚠️" : "✅"} ${escapeHtml(f.title)}
             </div>
+            ${f.quote ? `<div class="finding-quote">📍 ${escapeHtml(f.quote)}</div>` : ""}
             ${f.snippet ? `<div class="finding-snippet">${escapeHtml(f.snippet)}</div>` : ""}
+            ${f.fix ? `<div class="finding-fix">💡 <strong>Cách sửa:</strong> ${escapeHtml(f.fix)}</div>` : ""}
           </div>
         `).join("")}
       </div>
@@ -1196,6 +1399,242 @@ document.getElementById("btn-export-scan-md").addEventListener("click", () => {
   copyText(md, "Đã copy báo cáo chấm lỗi (Markdown)!");
 });
 
+// ==========================================
+// HISTORY (LOCAL + FIREBASE FIRESTORE)
+// ==========================================
+async function saveScanToHistory(scan) {
+  const { meta, findings, score } = scan;
+  const errs = findings.filter(f => f.level === "error").length;
+  const warns = findings.filter(f => f.level === "warning").length;
+  const oks = findings.filter(f => f.level === "ok").length;
+
+  const list = loadLocalHistory();
+  const prevSame = list.find(it => it.fileName === meta.fileName || it.grade === cfg.grade);
+  const delta = prevSame ? score - prevSame.score : null;
+
+  const entry = {
+    id: `s_${Date.now()}`,
+    userKey: userSlug(currentUser),
+    userName: currentUser?.name || "Khách",
+    userClass: currentUser?.className || "",
+    userMsv: currentUser?.msv || "",
+    fileName: meta.fileName,
+    grade: cfg.grade,
+    periods: cfg.periods,
+    lessonName: getLesson().name,
+    score,
+    delta,
+    errs,
+    warns,
+    oks,
+    createdAt: new Date().toISOString(),
+    meta: {
+      fileName: meta.fileName,
+      isDocx: !!meta.isDocx,
+      ext: meta.ext || "",
+      wordCount: meta.wordCount || 0,
+      tableCount: meta.tableCount || 0,
+      mediaCount: meta.mediaCount || 0,
+      linkCount: meta.linkCount || 0,
+      pageCount: meta.pageCount || 0,
+      existingComments: meta.existingComments || []
+    },
+    findings
+  };
+
+  list.unshift(entry);
+  saveLocalHistory(list);
+  renderHistory();
+  updateHistoryBadge();
+
+  if (firestoreDb) {
+    try {
+      await firestoreDb.collection("khbd_history").doc(entry.id).set(entry);
+      const badge = document.getElementById("sync-badge");
+      if (badge) badge.textContent = "☁️ Đã lưu lên Firebase";
+    } catch (e) {
+      const badge = document.getElementById("sync-badge");
+      if (badge) badge.textContent = "⚠️ Lưu cục bộ (Firebase bị từ chối)";
+    }
+  }
+}
+
+async function fetchCloudHistory() {
+  if (!firestoreDb) return;
+  const uk = userSlug(currentUser);
+  try {
+    const snap = await firestoreDb
+      .collection("khbd_history")
+      .where("userKey", "==", uk)
+      .limit(30)
+      .get();
+    const cloudItems = [];
+    snap.forEach(doc => cloudItems.push(doc.data()));
+    cloudItems.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    if (cloudItems.length) {
+      saveLocalHistory(cloudItems);
+    }
+    renderHistory();
+    updateHistoryBadge();
+  } catch {
+    // keep local history if cloud rules block read
+  }
+}
+
+function renderHistory() {
+  const container = document.getElementById("history-container");
+  if (!container) return;
+  const list = loadLocalHistory();
+  if (!list.length) {
+    container.innerHTML = `<div class="muted" style="padding:14px 0;">Chưa có lịch sử chấm nào cho tài khoản này. Hãy tải tệp và bấm <strong>“🚀 Chấm bài ngay”</strong>!</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(it => {
+    const dt = new Date(it.createdAt);
+    const timeStr = isNaN(dt) ? it.createdAt : dt.toLocaleString("vi-VN");
+    const deltaHtml = it.delta == null
+      ? `<span class="delta-same">Lần đầu</span>`
+      : it.delta > 0
+      ? `<span class="delta-up">▲ +${it.delta}đ</span>`
+      : it.delta < 0
+      ? `<span class="delta-down">▼ ${it.delta}đ</span>`
+      : `<span class="delta-same">= 0đ</span>`;
+    const color = it.score >= 85 ? "var(--pass)" : it.score >= 65 ? "var(--warn)" : "var(--fix)";
+
+    return `
+      <div class="history-row">
+        <div class="history-score" style="color:${color};">
+          ${it.score}<div style="font-size:0.7rem;color:var(--muted);">/100</div>
+          ${deltaHtml}
+        </div>
+        <div class="history-row-main">
+          <div class="history-title">📄 ${escapeHtml(it.fileName)}</div>
+          <div class="history-meta">
+            Lớp ${escapeHtml(it.grade)} (${it.periods} tiết) · ${escapeHtml(timeStr)} ·
+            <span style="color:var(--fix);font-weight:700;">❌ ${it.errs} lỗi</span> ·
+            <span style="color:var(--warn);font-weight:700;">⚠️ ${it.warns} cảnh báo</span> ·
+            <span style="color:var(--pass);font-weight:700;">✅ ${it.oks} đạt</span>
+          </div>
+        </div>
+        <div class="action-group">
+          <button type="button" class="btn btn-secondary" data-view-id="${escapeHtml(it.id)}">👁️ Xem lại</button>
+          <button type="button" class="btn btn-danger-outline" data-del-id="${escapeHtml(it.id)}">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll("[data-view-id]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const entry = loadLocalHistory().find(x => x.id === btn.dataset.viewId);
+      if (!entry) return;
+      lastScan = { meta: entry.meta, findings: entry.findings, score: entry.score };
+      currentSevFilter = "all";
+      document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c.dataset.sev === "all"));
+      renderScanResults(lastScan);
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "scanner"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-scanner"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  container.querySelectorAll("[data-del-id]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.delId;
+      saveLocalHistory(loadLocalHistory().filter(x => x.id !== id));
+      renderHistory();
+      updateHistoryBadge();
+      if (firestoreDb) {
+        try { await firestoreDb.collection("khbd_history").doc(id).delete(); } catch {}
+      }
+    });
+  });
+}
+
+document.getElementById("btn-clear-history").addEventListener("click", async () => {
+  if (!confirm("Xóa toàn bộ lịch sử chấm của tài khoản hiện tại?")) return;
+  const old = loadLocalHistory();
+  saveLocalHistory([]);
+  renderHistory();
+  updateHistoryBadge();
+  if (firestoreDb) {
+    for (const it of old) {
+      try { await firestoreDb.collection("khbd_history").doc(it.id).delete(); } catch {}
+    }
+  }
+});
+
+document.getElementById("btn-refresh-cloud").addEventListener("click", async () => {
+  if (!firestoreDb) {
+    alert("Chưa gắn Firebase Config. Bấm nút “☁️ Cấu hình Firebase” để dán firebaseConfig.");
+    return;
+  }
+  await fetchCloudHistory();
+  alert("Đã tải lại lịch sử từ Firebase!");
+});
+
+// ==========================================
+// LOGIN MODAL (Name + Class like quiz apps)
+// ==========================================
+const loginModal = document.getElementById("login-modal");
+document.getElementById("btn-open-login").addEventListener("click", () => {
+  document.getElementById("login-name").value = currentUser?.name || "";
+  document.getElementById("login-class").value = currentUser?.className || "";
+  document.getElementById("login-msv").value = currentUser?.msv || "";
+  loginModal.classList.remove("hidden");
+});
+document.getElementById("btn-cancel-login").addEventListener("click", () => loginModal.classList.add("hidden"));
+document.getElementById("btn-save-login").addEventListener("click", async () => {
+  const name = document.getElementById("login-name").value.trim();
+  const className = document.getElementById("login-class").value.trim();
+  const msv = document.getElementById("login-msv").value.trim();
+  if (!name || !className) {
+    alert("Vui lòng nhập đầy đủ Họ và tên và Lớp!");
+    return;
+  }
+  currentUser = { name, className, msv };
+  localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+  loginModal.classList.add("hidden");
+  renderUserBadge();
+  renderHistory();
+  if (firestoreDb) await fetchCloudHistory();
+});
+
+// ==========================================
+// FIREBASE CONFIG MODAL
+// ==========================================
+const fbModal = document.getElementById("fb-modal");
+document.getElementById("btn-open-fb-cfg").addEventListener("click", () => {
+  const saved = localStorage.getItem(FB_CFG_KEY) || (window.KHBD_FIREBASE_CONFIG ? JSON.stringify(window.KHBD_FIREBASE_CONFIG, null, 2) : "");
+  document.getElementById("fb-config-input").value = saved;
+  document.getElementById("fb-status-msg").classList.add("hidden");
+  fbModal.classList.remove("hidden");
+});
+document.getElementById("btn-cancel-fb").addEventListener("click", () => fbModal.classList.add("hidden"));
+document.getElementById("btn-clear-fb-cfg").addEventListener("click", () => {
+  localStorage.removeItem(FB_CFG_KEY);
+  initFirebase();
+  fbModal.classList.add("hidden");
+});
+document.getElementById("btn-save-fb-cfg").addEventListener("click", async () => {
+  const raw = document.getElementById("fb-config-input").value.trim();
+  const msg = document.getElementById("fb-status-msg");
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed.projectId || !parsed.apiKey) throw new Error("Thiếu apiKey hoặc projectId.");
+    localStorage.setItem(FB_CFG_KEY, JSON.stringify(parsed));
+    const ok = initFirebase();
+    msg.classList.remove("hidden", "err");
+    msg.textContent = ok ? `✅ Đã kết nối Firebase project: ${parsed.projectId}` : "⚠️ Chưa khởi tạo được Firebase.";
+    if (ok) await fetchCloudHistory();
+  } catch (err) {
+    msg.classList.remove("hidden");
+    msg.classList.add("err");
+    msg.textContent = `❌ JSON không hợp lệ: ${err.message}`;
+  }
+});
+
 // Config selector listeners
 document.getElementById("cfg-grade").addEventListener("change", (e) => {
   cfg.grade = e.target.value;
@@ -1204,14 +1643,14 @@ document.getElementById("cfg-grade").addEventListener("change", (e) => {
   cfg.lessonId = prof.defaultLesson;
   saveCfg();
   syncHeaderAndConfigUI();
-  if (lastScan) runScan(lastScan.meta);
+  if (lastScan) runScan(lastScan.meta, false);
 });
 
 document.getElementById("cfg-periods").addEventListener("change", (e) => {
   cfg.periods = Number(e.target.value);
   saveCfg();
   syncHeaderAndConfigUI();
-  if (lastScan) runScan(lastScan.meta);
+  if (lastScan) runScan(lastScan.meta, false);
 });
 
 document.getElementById("cfg-orient").addEventListener("change", (e) => {
@@ -1224,11 +1663,19 @@ document.getElementById("cfg-lesson").addEventListener("change", (e) => {
   cfg.lessonId = e.target.value;
   saveCfg();
   syncHeaderAndConfigUI();
-  if (lastScan) runScan(lastScan.meta);
+  if (lastScan) runScan(lastScan.meta, false);
 });
 
 // Init
 syncHeaderAndConfigUI();
+renderUserBadge();
 renderChecklist();
 renderCirculars();
 renderComments();
+renderHistory();
+window.addEventListener("load", async () => {
+  if (initFirebase()) await fetchCloudHistory();
+  if (!currentUser) {
+    loginModal.classList.remove("hidden");
+  }
+});
