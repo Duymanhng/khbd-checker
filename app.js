@@ -113,7 +113,7 @@ function renderUserBadge() {
   const ownerNote = document.getElementById("history-owner-note");
   if (ownerNote) {
     ownerNote.textContent = currentUser && currentUser.name
-      ? `Lịch sử của: ${currentUser.name} – Lớp ${currentUser.className}${currentUser.msv ? ` (${currentUser.msv})` : ""}`
+      ? `Lịch sử của: ${currentUser.name} – Lớp ${currentUser.className}`
       : "Đang lưu ở chế độ Khách. Bấm “Đổi” trên góc phải để nhập Họ tên + Lớp.";
   }
   updateHistoryBadge();
@@ -163,7 +163,7 @@ function syncHeaderAndConfigUI() {
   document.getElementById("header-subtitle").innerHTML =
     `${escapeHtml(lesson.topic)} · <strong>${escapeHtml(lesson.name)}</strong> · Bộ sách <em>Kết nối tri thức với cuộc sống</em>`;
   document.getElementById("student-meta").textContent =
-    `MSV: 745102063 · Lớp ${cfg.grade} · ${cfg.periods} tiết (${mins} phút)${orientText}`;
+    `Lớp ${cfg.grade} · ${cfg.periods} tiết (${mins} phút)${orientText}`;
 
   const bpBtn = document.getElementById("tab-btn-blueprint");
   if (bpBtn) bpBtn.textContent = `🧭 Khung Gợi Ý Lớp ${cfg.grade} (${mins}')`;
@@ -569,8 +569,55 @@ async function parseDocxArrayBuffer(buf, meta) {
 
   const parser = new DOMParser();
   const xml = parser.parseFromString(docXml, "application/xml");
-  meta.tableCount = xml.getElementsByTagName("w:tbl").length;
+  const tblNodes = Array.from(xml.getElementsByTagName("w:tbl"));
+  meta.tableCount = tblNodes.length;
+  meta.tables = tblNodes.map(tbl =>
+    Array.from(tbl.getElementsByTagName("w:tr")).map(tr =>
+      Array.from(tr.getElementsByTagName("w:tc")).map(tc =>
+        Array.from(tc.getElementsByTagName("w:p")).map(p => p.textContent.trim()).filter(Boolean).join(" ")
+      )
+    )
+  );
   meta.mediaCount = Object.keys(zip.files).filter(k => k.startsWith("word/media/") && !zip.files[k].dir).length;
+
+  // Page layout: size & margins (1 cm ≈ 566.93 twips)
+  const pgSz = xml.getElementsByTagName("w:pgSz")[0];
+  const pgMar = xml.getElementsByTagName("w:pgMar")[0];
+  const tw2cm = v => v ? Math.round((Number(v) / 566.93) * 10) / 10 : null;
+  meta.pageLayout = {};
+  if (pgSz) {
+    meta.pageLayout.wCm = tw2cm(pgSz.getAttribute("w:w"));
+    meta.pageLayout.hCm = tw2cm(pgSz.getAttribute("w:h"));
+  }
+  if (pgMar) {
+    meta.pageLayout.top = tw2cm(pgMar.getAttribute("w:top"));
+    meta.pageLayout.bottom = tw2cm(pgMar.getAttribute("w:bottom"));
+    meta.pageLayout.left = tw2cm(pgMar.getAttribute("w:left"));
+    meta.pageLayout.right = tw2cm(pgMar.getAttribute("w:right"));
+  }
+
+  // Fonts, sizes & paragraph alignment counts
+  const fontCounts = {};
+  Array.from(xml.getElementsByTagName("w:rFonts")).forEach(el => {
+    const f = el.getAttribute("w:ascii") || el.getAttribute("w:hAnsi") || el.getAttribute("w:cs");
+    if (f) fontCounts[f] = (fontCounts[f] || 0) + 1;
+  });
+  const sizeCounts = {};
+  Array.from(xml.getElementsByTagName("w:sz")).forEach(el => {
+    const val = Number(el.getAttribute("w:val"));
+    if (val > 0) {
+      const pt = val / 2;
+      sizeCounts[pt] = (sizeCounts[pt] || 0) + 1;
+    }
+  });
+  let justifiedCount = 0;
+  let alignedCount = 0;
+  Array.from(xml.getElementsByTagName("w:jc")).forEach(el => {
+    const v = el.getAttribute("w:val");
+    if (v) alignedCount++;
+    if (v === "both" || v === "distribute") justifiedCount++;
+  });
+  meta.typography = { fontCounts, sizeCounts, justifiedCount, alignedCount };
 
   const relsXml = await zip.file("word/_rels/document.xml.rels")?.async("string");
   if (relsXml) {
@@ -891,16 +938,53 @@ function findQuote(text, re) {
 }
 
 // ==========================================
-// DEEP AUTO-GRADING ENGINE (Grades 9–12)
+// ROBUST SECTION HEADING DETECTOR (handles Word auto-numbering <w:numPr> & PDF line breaks)
+// ==========================================
+function extractSections(raw) {
+  const lines = raw.split(/\r?\n/);
+  const findLineIdx = (re, startAt = 0) => {
+    for (let i = startAt; i < lines.length; i++) {
+      const t = lines[i].replace(/\s+/g, " ").trim();
+      if (t.length > 0 && t.length <= 95 && re.test(t)) return i;
+    }
+    return -1;
+  };
+
+  // Accept optional "I.", "II.", "III.", "IV." OR bare uppercase heading (Word auto-numbered lists strip I/II/III/IV!)
+  const idxI   = findLineIdx(/^(?:(?:i|1)\s*[.)–-]?\s*)?mục\s*tiêu\b/i);
+  const idxII  = findLineIdx(/^(?:(?:ii|2)\s*[.)–-]?\s*)?thiết\s*bị\s*dạy\s*học/i, Math.max(0, idxI + 1));
+  const idxIII = findLineIdx(/^(?:(?:iii|3)\s*[.)–-]?\s*)?tiến\s*trình\s*dạy\s*học/i, Math.max(0, idxII >= 0 ? idxII + 1 : idxI + 1));
+  const idxIV  = findLineIdx(/^(?:(?:iv|4)\s*[.)–-]?\s*)?phụ\s*lục\b/i, Math.max(0, idxIII >= 0 ? idxIII + 1 : 0));
+
+  const sliceBetween = (start, ...nexts) => {
+    if (start < 0) return null;
+    const validNexts = nexts.filter(n => n > start);
+    const end = validNexts.length ? Math.min(...validNexts) : lines.length;
+    return lines.slice(start, end).join("\n");
+  };
+
+  return {
+    idxI, idxII, idxIII, idxIV,
+    objText: sliceBetween(idxI, idxII, idxIII, idxIV),
+    matText: sliceBetween(idxII, idxIII, idxIV),
+    procText: sliceBetween(idxIII, idxIV),
+    appText: sliceBetween(idxIV)
+  };
+}
+
+// ==========================================
+// DEEP AUTO-GRADING ENGINE (Grades 6–12)
 // ==========================================
 function runScan(meta, saveToHistory = false) {
   const raw = document.getElementById("khbd-text").value;
   const prof = getProfile();
   const lesson = getLesson();
   const mins = targetMinutes();
-  const expectedLevel = prof.level; // TC2 for 9, NC1 for 10-12
-  const wrongLevel = expectedLevel === "TC2" ? "NC1" : "TC2";
+  const expectedLevel = prof.level; // TC1 (6-7), TC2 (8-9), NC1 (10-12)
+  const allLevels = ["TC1", "TC2", "NC1"];
+  const wrongLevels = allLevels.filter(l => l !== expectedLevel);
   const findings = [];
+  const secs = extractSections(raw);
 
   const add = (group, level, weight, title, snippet = "", checkId = null, quote = "", fix = "") => {
     findings.push({ group, level, weight, title, snippet, checkId, quote, fix });
@@ -973,9 +1057,8 @@ function runScan(meta, saveToHistory = false) {
   }
 
   // --- GROUP B: MỤC I – MỤC TIÊU ---
-  const objMatch = raw.match(/i\.\s*mục\s*tiêu[\s\S]*?(?=ii\.\s*thiết\s*bị|$)/i);
-  if (objMatch) {
-    const objText = objMatch[0];
+  const objText = secs.objText;
+  if (objText) {
     const objLower = objText.toLowerCase();
     add("B. Mục I – Mục tiêu", "ok", 4, "Có đầy đủ Mục I. Mục tiêu", "", "o1");
 
@@ -1013,11 +1096,12 @@ function runScan(meta, saveToHistory = false) {
     }
 
     const expectedRe = new RegExp(`\\b[1-6]\\.[1-6]\\.${expectedLevel}[a-z]?\\b`, "i");
-    const wrongRe = new RegExp(`\\b[1-6]\\.[1-6]\\.${wrongLevel}[a-z]?\\b`, "i");
-    if (wrongRe.test(objText)) {
+    const wrongRe = new RegExp(`\\b[1-6]\\.[1-6]\\.(${wrongLevels.join("|")})[a-z]?\\b`, "i");
+    const wrongMatch = objText.match(wrongRe);
+    if (wrongMatch) {
       add("B. Mục I – Mục tiêu", "error", 6,
-        `Dùng sai bậc Năng lực số cho Lớp ${cfg.grade}: phát hiện mã ${wrongLevel} (đúng phải là ${expectedLevel})`,
-        "Theo TT 02/2025 & CV 3456: Lớp 8–9 là mức TC2; Lớp 10–12 là mức NC1.", "o4",
+        `Dùng sai bậc Năng lực số cho Lớp ${cfg.grade}: phát hiện mã ${wrongMatch[0]} (đúng phải là bậc ${expectedLevel})`,
+        "Theo TT 02/2025 & CV 3456: Lớp 6–7 là TC1; Lớp 8–9 là TC2; Lớp 10–12 là NC1.", "o4",
         findQuote(objText, wrongRe),
         `Đổi sang mã mức ${expectedLevel}, gợi ý cho bài này: ${lesson.nlsCodes.join(", ")}.`);
     } else if (expectedRe.test(objText) || /(02\/2025|3456)/i.test(objText)) {
@@ -1025,7 +1109,7 @@ function runScan(meta, saveToHistory = false) {
         `Có đối chiếu Năng lực số đúng chuẩn ${expectedLevel} (TT 02/2025 & CV 3456)`, "", "o4");
     } else if (/năng\s*lực\s*số/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "error", 6,
-        `Có mục Năng lực số nhưng chưa đúng chuẩn ${expectedLevel} (TT 02/2025 & CV 3456)`,
+        `Có mục Năng lực số nhưng chưa thấy mã chỉ báo ${expectedLevel} (TT 02/2025 & CV 3456)`,
         "TA Na Nguyễn (Tuần 13): “Sai NL số, phải đối chiếu TT 02/2025. Nếu chưa biết viết thì không cần thêm vào.”", "o4",
         findQuote(objText, /năng\s*lực\s*số/i),
         `Gắn đúng mã chỉ báo ${expectedLevel}: ${lesson.nlsCodes.join(", ")}.`);
@@ -1054,12 +1138,10 @@ function runScan(meta, saveToHistory = false) {
   }
 
   // --- GROUP C: MỤC II – THIẾT BỊ & HỌC LIỆU ---
-  const matMatch = raw.match(/ii\.\s*thiết\s*bị[\s\S]*?(?=iii\.\s*tiến\s*trình|$)/i);
-  const procMatch = raw.match(/iii\.\s*tiến\s*trình[\s\S]*?(?=iv\.\s*phụ\s*lục|$)/i);
-  const procText = procMatch ? procMatch[0] : "";
+  const matText = secs.matText;
+  const procText = secs.procText || "";
 
-  if (matMatch) {
-    const matText = matMatch[0];
+  if (matText) {
     add("C. Mục II – Thiết bị dạy học & Học liệu", "ok", 4, "Có mục II. Thiết bị dạy học và học liệu", "", "m1");
 
     const verbMatRe = /nghiên\s+cứu\s+nội\s+dung/i;
@@ -1115,7 +1197,7 @@ function runScan(meta, saveToHistory = false) {
 
   // --- GROUP D: MỤC III – TIẾN TRÌNH DẠY HỌC ---
   const groupD = `D. Mục III – Tiến trình dạy học (${cfg.periods} tiết = ${mins} phút)`;
-  if (procMatch) {
+  if (secs.procText) {
     const acts = [
       { re: /khởi\s*động|mở\s*đầu/i, name: "HĐ 1: Khởi động" },
       { re: /hình\s*thành\s*kiến\s*thức/i, name: "HĐ 2: Hình thành kiến thức" },
@@ -1186,9 +1268,8 @@ function runScan(meta, saveToHistory = false) {
   }
 
   // --- GROUP E: PHỤ LỤC, RUBRIC, TRẮC NGHIỆM & CHÍNH TẢ ---
-  const appMatch = raw.match(/iv\.\s*phụ\s*lục[\s\S]*$/i);
-  if (appMatch) {
-    const appText = appMatch[0];
+  const appText = secs.appText;
+  if (appText) {
     add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "ok", 4, "Có mục IV. Phụ lục", "", "a1");
 
     const usedPht = new Set([...procText.matchAll(/phiếu\s*(?:học\s*tập|pht)\s*(?:số\s*)?0?(\d+)/gi)].map(m => Number(m[1])));
@@ -1261,6 +1342,145 @@ function runScan(meta, saveToHistory = false) {
   if (mcBlocks.length && mcIssues === 0) {
     add("E. Mục IV – Phụ lục, Rubric, Trắc nghiệm & Chính tả", "ok", 3,
       `Đã quét ${mcBlocks.length} câu trắc nghiệm: độ dài các phương án tương đối cân đối`, "", "a3");
+  }
+
+  // --- GROUP F: CĂN LỀ, PHÔNG CHỮ, VĂN BẢN & CHECK RUBRIC ---
+  const groupF = "F. Định dạng văn bản, Căn lề, Phông chữ & Rubric";
+
+  // 1. Page size & margins (Nghị định 30/2020/NĐ-CP)
+  if (meta.isDocx && meta.pageLayout) {
+    const pl = meta.pageLayout;
+    if (pl.wCm && pl.hCm) {
+      const isA4 = Math.abs(pl.wCm - 21) <= 0.5 && Math.abs(pl.hCm - 29.7) <= 0.6;
+      const isA4Land = Math.abs(pl.hCm - 21) <= 0.5 && Math.abs(pl.wCm - 29.7) <= 0.6;
+      if (isA4 || isA4Land) {
+        add(groupF, "ok", 3, `Khổ giấy chuẩn A4 (${pl.wCm} × ${pl.hCm} cm)`);
+      } else {
+        add(groupF, "warning", 3,
+          `Khổ giấy chưa chuẩn A4 (${pl.wCm} × ${pl.hCm} cm)`,
+          "Văn bản hành chính / KHBD Việt Nam theo NĐ 30/2020 dùng khổ A4 (21 × 29.7 cm).", null, "",
+          "Vào Layout → Size → chọn A4.");
+      }
+    }
+    if (pl.top != null && pl.bottom != null && pl.left != null && pl.right != null) {
+      const badMargins = [];
+      if (pl.top < 1.8 || pl.top > 2.7) badMargins.push(`Trên: ${pl.top}cm (chuẩn 2–2.5)`);
+      if (pl.bottom < 1.8 || pl.bottom > 2.7) badMargins.push(`Dưới: ${pl.bottom}cm (chuẩn 2–2.5)`);
+      if (pl.left < 2.8 || pl.left > 3.7) badMargins.push(`Trái: ${pl.left}cm (chuẩn 3–3.5)`);
+      if (pl.right < 1.3 || pl.right > 2.2) badMargins.push(`Phải: ${pl.right}cm (chuẩn 1.5–2)`);
+      if (!badMargins.length) {
+        add(groupF, "ok", 4,
+          `Căn lề đạt chuẩn NĐ 30/2020 (T:${pl.top} / D:${pl.bottom} / Tr:${pl.left} / P:${pl.right} cm)`);
+      } else {
+        add(groupF, "warning", 4,
+          `Căn lề chưa chuẩn NĐ 30/2020: ${badMargins.join("; ")}`,
+          "Chuẩn khuyến nghị: Trên/Dưới 2–2.5 cm, Trái 3–3.5 cm, Phải 1.5–2 cm.", null, "",
+          "Vào Layout → Margins → Custom Margins để chỉnh lại.");
+      }
+    }
+  }
+
+  // 2. Font & font size consistency (.docx)
+  if (meta.isDocx && meta.typography) {
+    const fonts = Object.entries(meta.typography.fontCounts || {}).sort((a, b) => b[1] - a[1]);
+    const mainFont = fonts[0]?.[0];
+    if (fonts.length > 2) {
+      add(groupF, "warning", 3,
+        `Dùng trộn lẫn ${fonts.length} phông chữ: ${fonts.slice(0, 4).map(f => f[0]).join(", ")}`,
+        "KHBD nên thống nhất 1 phông chữ duy nhất (thường là Times New Roman).", null, "",
+        "Nhấn Ctrl+A rồi chọn lại phông Times New Roman cho toàn bộ văn bản.");
+    } else if (mainFont && /times\s*new\s*roman/i.test(mainFont)) {
+      add(groupF, "ok", 3, `Phông chữ chuẩn: Times New Roman`);
+    } else if (mainFont) {
+      add(groupF, "warning", 3,
+        `Phông chữ chính đang là “${mainFont}” (khuyến nghị Times New Roman)`, "", null, "",
+        "Đổi phông chữ sang Times New Roman (cỡ 13–14pt) để thống nhất thể thức.");
+    }
+
+    const sizes = Object.entries(meta.typography.sizeCounts || {}).sort((a, b) => b[1] - a[1]);
+    const mainSize = Number(sizes[0]?.[0]);
+    if (mainSize) {
+      if (mainSize >= 12 && mainSize <= 14) {
+        add(groupF, "ok", 2, `Cỡ chữ nội dung chính hợp lí (${mainSize}pt)`);
+      } else {
+        add(groupF, "warning", 2,
+          `Cỡ chữ nội dung chính đang là ${mainSize}pt (nên dùng 13–14pt)`, "", null, "",
+          "Điều chỉnh cỡ chữ văn bản chính về 13pt hoặc 14pt.");
+      }
+    }
+
+    if (meta.typography.alignedCount > 5 && meta.typography.justifiedCount === 0) {
+      add(groupF, "warning", 2,
+        "Chưa thấy đoạn văn nào căn đều hai bên (Justify)",
+        "Các đoạn mô tả mục tiêu, nội dung và kết luận nên căn đều hai bên cho gọn gàng.", null, "",
+        "Chọn các đoạn văn nội dung → Ctrl+J (Justify).");
+    }
+  }
+
+  // 3. Text spacing & punctuation errors (all formats)
+  const doubleSpaces = (raw.match(/[^\S\r\n]{2,}/g) || []).length;
+  const spaceBeforePunct = (raw.match(/[^\s]\s+[,.:;!?]/g) || []).length;
+  if (doubleSpaces > 5) {
+    add(groupF, "warning", 2,
+      `Phát hiện ${doubleSpaces} chỗ thừa khoảng trắng liên tiếp (≥2 dấu cách)`,
+      "Nên dọn khoảng trắng thừa để văn bản trình bày chuyên nghiệp.", null,
+      findQuote(raw, /[^\S\r\n]{2,}/),
+      "Trong Word nhấn Ctrl+H: tìm 2 dấu cách → thay bằng 1 dấu cách.");
+  } else {
+    add(groupF, "ok", 2, "Không bị lỗi thừa khoảng trắng hàng loạt");
+  }
+  if (spaceBeforePunct > 3) {
+    add(groupF, "warning", 2,
+      `Phát hiện ${spaceBeforePunct} chỗ đặt dấu cách trước dấu câu (, . : ;)`,
+      "Theo quy tắc gõ tiếng Việt, không gõ khoảng trắng trước dấu câu.", null,
+      findQuote(raw, /[^\s]\s+[,.:;!?]/),
+      "Xóa dấu cách trước dấu phẩy, chấm, hai chấm, chấm phẩy.");
+  }
+
+  // 4. Deep Rubric math check (from .docx tables)
+  if (meta.isDocx && Array.isArray(meta.tables) && meta.tables.length) {
+    const rubricTbl = meta.tables.find(rows => {
+      const flat = rows.flat().join(" ").toLowerCase();
+      return /tiêu\s*chí/.test(flat) && /(mức\s*1|chưa\s*đạt|điểm)/.test(flat);
+    });
+    if (rubricTbl) {
+      const critPoints = [];
+      const rowWarnings = [];
+      const headerMaxMatch = (rubricTbl[0] || []).join(" ").match(/(?:2[,.]5\s*[-–]\s*3|3\s*đ|tốt[^)]*?(\d+(?:[,.]\d+)?)\s*đ)/i);
+      const globalTopMax = headerMaxMatch ? parseFloat((headerMaxMatch[1] || "3").replace(",", ".")) : null;
+
+      rubricTbl.slice(1).forEach(cells => {
+        const first = cells[0] || "";
+        const m = first.match(/(\d+(?:[,.]\d+)?)\s*(?:điểm|đ)\b/i);
+        if (m) {
+          const pts = parseFloat(m[1].replace(",", "."));
+          if (pts > 0 && pts < 10) {
+            critPoints.push(pts);
+            if (globalTopMax && pts < globalTopMax) {
+              rowWarnings.push(`“${first.slice(0, 35)}” chỉ tối đa ${pts}đ < mức cột đầu bảng (${globalTopMax}đ)`);
+            }
+          }
+        }
+      });
+
+      if (critPoints.length >= 2) {
+        const sumPts = Math.round(critPoints.reduce((a, b) => a + b, 0) * 100) / 100;
+        if (Math.abs(sumPts - 10) < 0.01) {
+          add(groupF, "ok", 4, `Rubric cộng đúng tổng 10 điểm (${critPoints.join(" + ")} = 10đ)`);
+        } else {
+          add(groupF, "error", 4,
+            `Tổng điểm các tiêu chí trong Rubric = ${sumPts}đ (không bằng 10đ!)`,
+            `Các mức đọc được: ${critPoints.join(" + ")}đ.`, "a2", "",
+            "Chỉnh lại trọng số từng tiêu chí sao cho tổng cộng đúng 10 điểm.");
+        }
+      }
+      if (rowWarnings.length) {
+        add(groupF, "error", 4,
+          "Mâu thuẫn thang điểm trong bảng Rubric (lỗi TA Na Nguyễn Tuần 13!)",
+          rowWarnings.join("; "), "a2", "",
+          "Điều chỉnh nhãn điểm ở tiêu đề cột (VD: ghi tỉ lệ % hoặc tách rõ thang điểm riêng cho từng tiêu chí).");
+      }
+    }
   }
 
   // Compute score (0–100)
@@ -1417,7 +1637,6 @@ async function saveScanToHistory(scan) {
     userKey: userSlug(currentUser),
     userName: currentUser?.name || "Khách",
     userClass: currentUser?.className || "",
-    userMsv: currentUser?.msv || "",
     fileName: meta.fileName,
     grade: cfg.grade,
     periods: cfg.periods,
@@ -1581,19 +1800,17 @@ const loginModal = document.getElementById("login-modal");
 document.getElementById("btn-open-login").addEventListener("click", () => {
   document.getElementById("login-name").value = currentUser?.name || "";
   document.getElementById("login-class").value = currentUser?.className || "";
-  document.getElementById("login-msv").value = currentUser?.msv || "";
   loginModal.classList.remove("hidden");
 });
 document.getElementById("btn-cancel-login").addEventListener("click", () => loginModal.classList.add("hidden"));
 document.getElementById("btn-save-login").addEventListener("click", async () => {
   const name = document.getElementById("login-name").value.trim();
   const className = document.getElementById("login-class").value.trim();
-  const msv = document.getElementById("login-msv").value.trim();
   if (!name || !className) {
     alert("Vui lòng nhập đầy đủ Họ và tên và Lớp!");
     return;
   }
-  currentUser = { name, className, msv };
+  currentUser = { name, className };
   localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
   loginModal.classList.add("hidden");
   renderUserBadge();

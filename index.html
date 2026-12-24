@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kiểm Duyệt KHBD Tin học 9, 10, 11, 12 | KNTT</title>
-  <meta name="description" content="Tải lên tệp KHBD (.docx) Tin học lớp 9, 10, 11, 12 để web tự động kiểm tra, chấm điểm theo CV 5512, TT 02/2025, CV 3456, CT GDPT 2018 và góp ý trợ giảng HNUE." />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <title>Kiểm Duyệt KHBD Tin học 6–12 | KNTT</title>
+  <meta name="description" content="Tải lên tệp KHBD (.docx, .pdf, .odt...) Tin học lớp 6–12 để web tự động kiểm tra nội dung, căn lề, phông chữ, Rubric theo CV 5512, TT 02/2025, CV 3456, CT GDPT 2018." />
+  <link rel="stylesheet" href="style.css?v=7" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
@@ -36,6 +36,9 @@
       <label class="cfg-item">
         <span>Khối lớp</span>
         <select id="cfg-grade">
+          <option value="6">Lớp 6 (THCS · NLS TC1)</option>
+          <option value="7">Lớp 7 (THCS · NLS TC1)</option>
+          <option value="8">Lớp 8 (THCS · NLS TC2)</option>
           <option value="9">Lớp 9 (THCS · NLS TC2)</option>
           <option value="10">Lớp 10 (THPT · NLS NC1)</option>
           <option value="11">Lớp 11 (THPT · NLS NC1)</option>
@@ -435,7 +438,7 @@
   <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <div class="modal-box">
       <h2 id="login-title">👤 Thông tin người kiểm tra</h2>
-      <p class="muted">Nhập <strong>Họ tên</strong> và <strong>Lớp</strong> (giống bài quiz) để lưu riêng lịch sử các lần chấm của bạn trên máy và đồng bộ Firebase.</p>
+      <p class="muted">Nhập <strong>Họ và tên</strong> và <strong>Lớp</strong> (giống bài quiz) để lưu riêng lịch sử các lần chấm của bạn trên trình duyệt và đồng bộ Firebase.</p>
       <label class="form-field">
         <span>Họ và tên *</span>
         <input type="text" id="login-name" placeholder="Ví dụ: Nguyễn Duy Mạnh" />
@@ -443,10 +446,6 @@
       <label class="form-field">
         <span>Lớp / Khóa *</span>
         <input type="text" id="login-class" placeholder="Ví dụ: K74A / Tin học 9A" />
-      </label>
-      <label class="form-field">
-        <span>Mã sinh viên / Ghi chú (tuỳ chọn)</span>
-        <input type="text" id="login-msv" placeholder="Ví dụ: 745102063" />
       </label>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="btn-cancel-login">Đóng</button>
@@ -470,8 +469,8 @@
     </div>
   </div>
 
-  <script src="firebase-config.js?v=6"></script>
-  <script src="data.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="firebase-config.js?v=7"></script>
+  <script src="data.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
