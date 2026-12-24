@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm Duyệt KHBD 1 Tiết – Tin học 9 (Bài 4) | KNTT</title>
+  <meta name="description" content="Công cụ kiểm tra sản phẩm Kế hoạch bài dạy (KHBD) 1 tiết môn Tin học lớp 9 – Kết nối tri thức với cuộc sống, cập nhật CV 5512, TT 02/2025, CV 3456, dự thảo sửa đổi CT GDPT 2018 môn Tin học và góp ý trợ giảng HNUE." />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge">KHBD 9</div>
+        <div>
+          <h1>Kiểm Duyệt KHBD 1 Tiết – Tin học 9</h1>
+          <p class="subtitle">
+            Chủ đề 3 (CT2018: D) · <strong>Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet</strong> · Bộ sách <em>Kết nối tri thức với cuộc sống</em>
+          </p>
+        </div>
+      </div>
+      <div class="student-card">
+        <div><strong>Nguyễn Duy Mạnh</strong></div>
+        <div class="muted">MSV: 745102063 · 1 tiết (45 phút)</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" aria-label="Điều hướng chính">
+    <div class="container tabs-inner">
+      <button class="tab-btn active" data-tab="checklist">✅ Checklist Kiểm Tra</button>
+      <button class="tab-btn" data-tab="scanner">🔍 Tự Động Soát Lỗi</button>
+      <button class="tab-btn" data-tab="circulars">⚖️ Thông Tư &amp; Chuẩn 2025–2026</button>
+      <button class="tab-btn" data-tab="comments">💬 Kho Góp Ý Trợ Giảng</button>
+      <button class="tab-btn" data-tab="blueprint">🧭 Khung Gợi Ý Bài 4 (45')</button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- TAB 1: CHECKLIST -->
+    <section id="tab-checklist" class="tab-panel active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Tiến độ rà soát</div>
+          <div class="stat-value" id="stat-progress">0%</div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+        <div class="stat-card pass">
+          <div class="stat-label">Đạt yêu cầu</div>
+          <div class="stat-value" id="stat-pass">0</div>
+        </div>
+        <div class="stat-card fix">
+          <div class="stat-label">Cần sửa</div>
+          <div class="stat-value" id="stat-fix">0</div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-label">Chưa kiểm tra</div>
+          <div class="stat-value" id="stat-pending">0</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group">
+          <select id="filter-status" aria-label="Lọc theo trạng thái">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="pending">Chưa kiểm tra</option>
+            <option value="pass">Đã đạt</option>
+            <option value="fix">Cần sửa</option>
+          </select>
+          <select id="filter-source" aria-label="Lọc theo nguồn tiêu chí">
+            <option value="all">Tất cả nguồn</option>
+            <option value="CV5512">CV 5512</option>
+            <option value="TA">Comment Trợ giảng</option>
+            <option value="NLS">TT 02/2025 &amp; CV 3456</option>
+            <option value="CT2018">CT GDPT 2018</option>
+            <option value="FORMAT">Chính tả &amp; Trắc nghiệm</option>
+          </select>
+          <input type="search" id="search-checklist" placeholder="Tìm nhanh tiêu chí..." />
+        </div>
+        <div class="action-group">
+          <button class="btn btn-secondary" id="btn-export-md">📋 Copy báo cáo MD</button>
+          <button class="btn btn-secondary" id="btn-export-json">⬇️ Tải JSON</button>
+          <button class="btn btn-secondary" id="btn-print">🖨️ In / PDF</button>
+          <button class="btn btn-danger-outline" id="btn-reset">↺ Đặt lại</button>
+        </div>
+      </div>
+
+      <div id="checklist-container"></div>
+    </section>
+
+    <!-- TAB 2: SCANNER -->
+    <section id="tab-scanner" class="tab-panel">
+      <div class="card">
+        <h2>Tự động soát lỗi KHBD (dán văn bản hoặc tải tệp <code>.docx</code>)</h2>
+        <p class="muted">
+          Công cụ chạy hoàn toàn trên trình duyệt (không gửi bài làm ra ngoài). Quét tự động các lỗi mà trợ giảng <strong>Na Nguyễn</strong> và giảng viên thường bắt: sai tên bộ sách, động từ mơ hồ trong mục tiêu, lỗi chính tả, thiếu mục CV 5512, tổng thời lượng 45 phút, mã NLS TT 02/2025 và dấu hiệu đáp án trắc nghiệm dài nhất.
+        </p>
+
+        <div class="scanner-controls">
+          <label class="file-upload">
+            <input type="file" id="docx-input" accept=".docx,.txt,.md" />
+            <span>📎 Chọn tệp .docx / .txt</span>
+          </label>
+          <span id="loaded-file-name" class="muted">Chưa chọn tệp</span>
+          <div class="spacer"></div>
+          <button class="btn btn-secondary" id="btn-load-sample">✨ Nạp văn bản mẫu lỗi</button>
+          <button class="btn btn-primary" id="btn-run-scan">🔍 Chạy kiểm tra</button>
+        </div>
+
+        <textarea id="khbd-text" rows="12" placeholder="Dán toàn bộ nội dung KHBD vào đây (hoặc tải tệp .docx ở trên)..."></textarea>
+      </div>
+
+      <div id="scan-results" class="scan-results hidden">
+        <div class="card">
+          <div class="results-header">
+            <h3>Kết quả soát lỗi tự động</h3>
+            <div id="scan-summary-badges" class="badge-row"></div>
+          </div>
+          <div id="scan-findings"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CIRCULARS -->
+    <section id="tab-circulars" class="tab-panel">
+      <div class="card alert-info">
+        <h3>Lưu ý pháp lí quan trọng (cập nhật đến tháng 12/2026)</h3>
+        <p>
+          Khi xây dựng KHBD nộp cuối kì, <strong>căn cứ YCCĐ hiện hành</strong> vẫn là <strong>Thông tư 32/2018/TT-BGDĐT</strong> kết hợp khung KHBD <strong>Công văn 5512</strong> và khung Năng lực số <strong>Thông tư 02/2025/TT-BGDĐT + Công văn 3456/BGDĐT-GDPT</strong>. Các nội dung sửa đổi toàn diện môn Tin học (bắt buộc ở THPT, 52 tiết/năm, tách môn Tiểu học) đang ở giai đoạn <strong>dự thảo lấy ý kiến (CV 9156/BGDĐT-GDPT)</strong> — nên nêu ở phần <em>liên hệ/định hướng cập nhật</em> chứ không tự ý thay thế YCCĐ chính thức.
+        </p>
+      </div>
+
+      <div id="circulars-container" class="cards-grid"></div>
+
+      <div class="card">
+        <h3>So sánh: CT GDPT 2018 gốc vs. Định hướng dự thảo sửa đổi môn Tin học</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tiêu chí</th>
+                <th>Thông tư 32/2018 (hiện hành)</th>
+                <th>Định hướng dự thảo sửa đổi (lấy ý kiến cuối 2026)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Vị thế môn Tin học ở THPT</strong></td>
+                <td>Môn học lựa chọn (theo định hướng ICT hoặc CS)</td>
+                <td>Đề xuất trở thành môn học bắt buộc ở cả 3 cấp học</td>
+              </tr>
+              <tr>
+                <td><strong>Phân hóa định hướng THPT</strong></td>
+                <td>Chia 2 định hướng: Tin học ứng dụng (ICT) &amp; Khoa học máy tính (CS)</td>
+                <td>Thiết kế 1 chương trình chung cho mọi HS THPT, tăng cường thuật toán, dữ liệu và AI cơ bản</td>
+              </tr>
+              <tr>
+                <td><strong>Cấp Tiểu học</strong></td>
+                <td>Môn <em>Tin học và Công nghệ</em> ghép chung</td>
+                <td>Đề xuất tách thành 2 môn độc lập: Tin học và Công nghệ</td>
+              </tr>
+              <tr>
+                <td><strong>Thời lượng đề xuất</strong></td>
+                <td>Theo khung CT 2018 (THCS 35 tiết/năm, THPT 70 tiết/năm + CĐ)</td>
+                <td>Dự kiến thống nhất 52 tiết/lớp/năm học (chờ Thông tư chính thức)</td>
+              </tr>
+              <tr>
+                <td><strong>An toàn số &amp; Pháp luật (THCS)</strong></td>
+                <td>Tác động tiêu cực, Luật CNTT, nghị định Internet, hành vi vi phạm</td>
+                <td>Mở rộng bảo vệ dữ liệu cá nhân, dấu vết số, kiểm chứng tin giả, xác thực nhiều lớp, nhận diện lừa đảo/deepfake</td>
+              </tr>
+              <tr>
+                <td><strong>Trí tuệ nhân tạo (AI)</strong></td>
+                <td>Chưa đưa thành mạch nội dung bắt buộc ở phổ thông</td>
+                <td>Bám sát <strong>Quyết định 2422/QĐ-BGDĐT (18/08/2026)</strong> tích hợp nội dung AI theo từng độ tuổi</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Mã chỉ báo Năng lực số gợi ý cho Bài 4 – Tin học 9 (từ tài liệu THCS NLS V6.0)</h3>
+        <p class="muted">Đối chiếu theo <strong>Thông tư 02/2025/TT-BGDĐT</strong> &amp; <strong>Công văn 3456/BGDĐT-GDPT</strong> (Lớp 8–9 thuộc mức <strong>TC2 – Trung cấp 2</strong>):</p>
+        <div class="code-pills">
+          <div class="nls-item">
+            <span class="tag tag-nls">2.5.TC2a</span>
+            <div><strong>Quy tắc ứng xử trên mạng:</strong> Tự áp dụng/minh họa chuẩn mực hành vi và quy tắc ứng xử phù hợp, có đạo đức, văn hóa và tuân thủ pháp luật khi sử dụng dịch vụ Internet.</div>
+          </div>
+          <div class="nls-item">
+            <span class="tag tag-nls">2.5.TC2b</span>
+            <div><strong>Chiến lược giao tiếp số phù hợp:</strong> Thảo luận và lựa chọn cách ứng xử, xử lí tình huống giao tiếp trên mạng có tính đến sự đa dạng văn hóa, độ tuổi và quy định pháp lí.</div>
+          </div>
+          <div class="nls-item">
+            <span class="tag tag-nls">3.3.TC2a</span>
+            <div><strong>Bản quyền và giấy phép:</strong> Giải thích cách bản quyền và giấy phép áp dụng cho dữ liệu, thông tin và nội dung số khi sở hữu, sử dụng và trao đổi trên Internet.</div>
+          </div>
+        </div>
+        <p class="small-note">Lưu ý góp ý của trợ giảng Na Nguyễn: <em>"Sai NL số, phải đối chiếu với TT 02/2025. Nếu chưa biết viết thì không cần thêm vào."</em></p>
+      </div>
+    </section>
+
+    <!-- TAB 4: TA COMMENTS -->
+    <section id="tab-comments" class="tab-panel">
+      <div class="toolbar">
+        <div class="filter-group">
+          <select id="filter-doc" aria-label="Lọc theo tài liệu gốc">
+            <option value="all">Tất cả tài liệu đã được góp ý</option>
+            <option value="Tuan13">Nhom1_Tuan13_KHBD.docx (31 cmt)</option>
+            <option value="Tuan8">Nhom1_Tuan8_Sanpham3.docx (39 cmt)</option>
+            <option value="Tuan4">Nhom1_Tuan4_Sanpham2_ThuyKP commented.docx (11 cmt)</option>
+            <option value="Tuan1">Nhom1_Tuan1.docx (15 cmt)</option>
+          </select>
+          <input type="search" id="search-comments" placeholder="Tìm trong comment trợ giảng..." />
+        </div>
+      </div>
+      <div id="comments-container"></div>
+    </section>
+
+    <!-- TAB 5: BLUEPRINT -->
+    <section id="tab-blueprint" class="tab-panel">
+      <div class="card">
+        <h2>Khung Gợi Ý KHBD 1 Tiết (45 phút) – Bài 4, Tin học 9 KNTT</h2>
+        <div class="meta-grid">
+          <div><strong>Trường / Tổ:</strong> THCS ... / Tổ Tin học (hoặc KHTN)</div>
+          <div><strong>Môn học / Lớp:</strong> Tin học – Lớp 9</div>
+          <div><strong>Bộ sách:</strong> Kết nối tri thức với cuộc sống</div>
+          <div><strong>Chủ đề:</strong> Chủ đề 3 (CT 2018: Chủ đề D) – Đạo đức, pháp luật và văn hoá trong môi trường số</div>
+          <div><strong>Tên bài:</strong> Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet</div>
+          <div><strong>Thời lượng:</strong> 1 tiết (45 phút)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>1. Yêu cầu cần đạt nguyên văn (Thông tư 32/2018/TT-BGDĐT, tr. 37)</h3>
+        <ul class="clean-list">
+          <li>Trình bày được một số tác động tiêu cực của công nghệ kĩ thuật số đối với đời sống con người và xã hội, nêu được ví dụ minh hoạ.</li>
+          <li>Nêu được một số nội dung liên quan đến luật Công nghệ thông tin, nghị định về sử dụng dịch vụ Internet, các khía cạnh pháp lí của việc sở hữu, sử dụng và trao đổi thông tin.</li>
+          <li>Nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá khi hoạt động trong môi trường số thông qua một vài ví dụ.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>2. Gợi ý phân tách Mục I (đúng công thức trong <code>NHỮNG LƯU Ý KHI LÀM KHBD.docx</code>)</h3>
+        <div class="two-col">
+          <div class="mini-box">
+            <h4>a) Về kiến thức (BỎ động từ đo lường)</h4>
+            <ul class="clean-list">
+              <li>Một số tác động tiêu cực của công nghệ kĩ thuật số đối với đời sống con người và xã hội kèm ví dụ minh hoạ.</li>
+              <li>Một số nội dung cơ bản của Luật Công nghệ thông tin, nghị định về quản lí, cung cấp, sử dụng dịch vụ Internet và thông tin trên mạng.</li>
+              <li>Khía cạnh pháp lí của việc sở hữu, sử dụng và trao đổi thông tin trong môi trường số.</li>
+              <li>Một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá trong môi trường số.</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h4>b) Về năng lực Tin học (CHUẨN HÓA động từ)</h4>
+            <p><strong>NLb (Ứng xử phù hợp trong môi trường số):</strong></p>
+            <ul class="clean-list">
+              <li>Trình bày được tác động tiêu cực của công nghệ kĩ thuật số đối với con người, xã hội và nêu được ví dụ minh hoạ.</li>
+              <li>Nêu được một số nội dung cơ bản của Luật CNTT, nghị định về dịch vụ Internet và khía cạnh pháp lí về sở hữu, sử dụng, trao đổi thông tin.</li>
+              <li>Nhận diện và nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá trong môi trường số.</li>
+            </ul>
+            <p class="small-note">Năng lực số (theo TT 02/2025 &amp; CV 3456): <code>2.5.TC2a</code>, <code>2.5.TC2b</code>, <code>3.3.TC2a</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>3. Gợi ý phân bổ thời gian 1 tiết (45 phút) – đủ 4 hoạt động CV 5512</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hoạt động</th>
+                <th>Thời lượng</th>
+                <th>Hình thức tổ chức gợi ý</th>
+                <th>Học liệu &amp; Sản phẩm kiểm tra</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>HĐ 1: Khởi động</strong></td>
+                <td>5 phút (1'+1'+2'+1')</td>
+                <td>Cá nhân trả lời 2 tình huống ảnh chụp màn hình ngắn gọn (không dùng 5 câu dài)</td>
+                <td>Slide tình huống; bảng Dự kiến trả lời &amp; Xử lí GV</td>
+              </tr>
+              <tr>
+                <td><strong>HĐ 2.1: Tìm hiểu tác động tiêu cực của công nghệ số</strong></td>
+                <td>10 phút (2'+3'+3'+2')</td>
+                <td>Cặp đôi / nhóm 4 phân tích thẻ tình huống (sức khỏe, tin giả, rác thải điện tử, lừa đảo/deepfake) + đối chiếu SGK</td>
+                <td>Phiếu học tập số 1 (Phụ lục 1) đã hoàn thành</td>
+              </tr>
+              <tr>
+                <td><strong>HĐ 2.2: Tìm hiểu một số vấn đề pháp lí khi dùng Internet</strong></td>
+                <td>15 phút (2'+5'+5'+3')</td>
+                <td>Nhóm 4 phân loại hành vi (Hợp pháp / Trái đạo đức–thiếu văn hóa / Vi phạm pháp luật) gắn Luật CNTT, NĐ 147/2024/NĐ-CP hoặc NĐ 72/2013 &amp; bản quyền</td>
+                <td>Phiếu học tập số 2 (Phụ lục 2) + Bảng chốt kiến thức</td>
+              </tr>
+              <tr>
+                <td><strong>HĐ 3: Luyện tập</strong></td>
+                <td>10 phút (1'+4'+3'+2')</td>
+                <td><strong>Cá nhân</strong> (ưu tiên để đánh giá chính xác, tránh ỷ lại nhóm đông): 3–4 câu trắc nghiệm tình huống chuẩn dẫn "Phương án nào sau đây..."</td>
+                <td>Phiếu trả lời cá nhân / bảng đáp án + giải thích</td>
+              </tr>
+              <tr>
+                <td><strong>HĐ 4: Vận dụng</strong></td>
+                <td>5 phút giao việc (làm ở nhà)</td>
+                <td>Dự án nhỏ cá nhân/cặp đôi: thiết kế 1 poster/infographic quy tắc ứng xử hợp pháp trên mạng hoặc báo cáo 1 tình huống thực tế</td>
+                <td>Rubric đánh giá (Phụ lục 3) ghi rõ dùng cho HĐ 4, tổng 10đ khớp nhau</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Tổng hợp từ thư mục <code>XDKH DH</code>, <code>1_Tài liệu bồi dưỡng chuyên môn</code>, CV 5512, TT 32/2018, TT 02/2025, CV 3456 &amp; góp ý trợ giảng HNUE.</span>
+      <span class="muted">Lưu trạng thái tự động trên trình duyệt (localStorage)</span>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
