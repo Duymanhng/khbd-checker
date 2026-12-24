@@ -1,4 +1,5 @@
 const STORAGE_KEY = "khbd_tin9_bai4_checker_v1";
+const CFG_KEY = "khbd_multi_grade_cfg_v1";
 
 function loadState() {
   try {
@@ -8,9 +9,146 @@ function loadState() {
   }
 }
 
+function loadCfg() {
+  try {
+    return JSON.parse(localStorage.getItem(CFG_KEY)) || {
+      grade: "9",
+      periods: 1,
+      orient: "ICT",
+      lessonId: "b4"
+    };
+  } catch {
+    return { grade: "9", periods: 1, orient: "ICT", lessonId: "b4" };
+  }
+}
+
 let state = loadState();
+let cfg = loadCfg();
 let lastScan = null;
 let currentSevFilter = "all";
+
+function saveCfg() {
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+}
+
+function getProfile() {
+  return GRADE_PROFILES[cfg.grade] || GRADE_PROFILES["9"];
+}
+
+function getLesson() {
+  const prof = getProfile();
+  return prof.lessons.find(l => l.id === cfg.lessonId) || prof.lessons[0];
+}
+
+function targetMinutes() {
+  return Number(cfg.periods) * 45;
+}
+
+function syncHeaderAndConfigUI() {
+  const prof = getProfile();
+  const lesson = getLesson();
+  const mins = targetMinutes();
+  const isThpt = Number(cfg.grade) >= 10;
+
+  document.getElementById("cfg-grade").value = cfg.grade;
+  document.getElementById("cfg-periods").value = String(cfg.periods);
+  document.getElementById("cfg-orient").value = cfg.orient;
+  document.getElementById("cfg-orient-wrap").classList.toggle("hidden", !isThpt);
+
+  const lessonSel = document.getElementById("cfg-lesson");
+  lessonSel.innerHTML = prof.lessons.map(l =>
+    `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`
+  ).join("");
+  lessonSel.value = lesson.id;
+
+  document.getElementById("brand-badge").textContent = `KHBD ${cfg.grade}`;
+  const orientText = isThpt ? ` · Định hướng: ${cfg.orient === "ICT" ? "Tin học ứng dụng" : cfg.orient === "CS" ? "Khoa học máy tính" : "Cốt lõi"}` : "";
+  document.getElementById("header-subtitle").innerHTML =
+    `${escapeHtml(lesson.topic)} · <strong>${escapeHtml(lesson.name)}</strong> · Bộ sách <em>Kết nối tri thức với cuộc sống</em>`;
+  document.getElementById("student-meta").textContent =
+    `MSV: 745102063 · Lớp ${cfg.grade} · ${cfg.periods} tiết (${mins} phút)${orientText}`;
+
+  const bpBtn = document.getElementById("tab-btn-blueprint");
+  if (bpBtn) bpBtn.textContent = `🧭 Khung Gợi Ý Lớp ${cfg.grade} (${mins}')`;
+
+  renderBlueprintDynamic();
+}
+
+function renderBlueprintDynamic() {
+  const prof = getProfile();
+  const lesson = getLesson();
+  const mins = targetMinutes();
+  const isThpt = Number(cfg.grade) >= 10;
+  const tab = document.getElementById("tab-blueprint");
+  if (!tab) return;
+
+  const yccdHtml = lesson.yccd.length
+    ? `<ul class="clean-list">${lesson.yccd.map(y => `<li>${escapeHtml(y.text)}</li>`).join("")}</ul>`
+    : `<p class="muted">Đang ở chế độ <strong>Kiểm tra chung Lớp ${cfg.grade}</strong>. Khi kiểm tra một bài cụ thể, hãy đối chiếu YCCĐ nguyên văn trong <em>Thông tư 32/2018/TT-BGDĐT</em> (môn Tin học, Lớp ${cfg.grade}).</p>`;
+
+  const nlsBadges = lesson.nlsCodes.map(c => `<span class="tag tag-nls">${escapeHtml(c)}</span>`).join(" ");
+
+  const pacingRows = Number(cfg.periods) === 1
+    ? `
+      <tr><td><strong>HĐ 1: Khởi động</strong></td><td>5 phút (1'+1'+2'+1')</td><td>Cá nhân / ảnh tình huống ngắn gọn</td><td>Slide tình huống; bảng Dự kiến trả lời &amp; Xử lí GV</td></tr>
+      <tr><td><strong>HĐ 2: Hình thành kiến thức</strong></td><td>25 phút (chia HĐ 2.1, 2.2)</td><td>Nhóm 4 / cặp đôi + PHT trực quan</td><td>Phiếu học tập số 1–2 (Phụ lục)</td></tr>
+      <tr><td><strong>HĐ 3: Luyện tập</strong></td><td>10 phút (1'+4'+3'+2')</td><td>Cá nhân (tránh ỷ lại nhóm đông)</td><td>Bài tập / trắc nghiệm chuẩn câu dẫn</td></tr>
+      <tr><td><strong>HĐ 4: Vận dụng</strong></td><td>5 phút giao việc (làm ở nhà)</td><td>Dự án nhỏ cá nhân / cặp đôi</td><td>Rubric đánh giá tổng 10đ khớp thang điểm</td></tr>
+    `
+    : Number(cfg.periods) === 2
+    ? `
+      <tr><td><strong>HĐ 1: Khởi động</strong></td><td>5 phút (1'+1'+2'+1')</td><td>Cá nhân trả lời câu hỏi tình huống ngắn</td><td>Slide; bảng Dự kiến trả lời &amp; Xử lí GV</td></tr>
+      <tr><td><strong>HĐ 2.1: Hình thành kiến thức (Tiết 1)</strong></td><td>20 phút</td><td>Nhóm 4 phân tích tình huống trực quan</td><td>Phiếu học tập số 1</td></tr>
+      <tr><td><strong>HĐ 2.2: Hình thành kiến thức (Tiết 1–2)</strong></td><td>25 phút</td><td>Nhóm / thực hành minh họa trên máy</td><td>Phiếu học tập số 2 / sản phẩm thực hành</td></tr>
+      <tr><td><strong>HĐ 3: Luyện tập (Tiết 2)</strong></td><td>20 phút</td><td>Cá nhân hoặc cặp đôi (đánh giá từng HS)</td><td>Phiếu trả lời / bài luyện tập</td></tr>
+      <tr><td><strong>HĐ 4: Vận dụng (Tiết 2)</strong></td><td>20 phút (hoặc giao về nhà)</td><td>Dự án nhóm nhỏ + đánh giá đồng đẳng</td><td>Rubric tổng 10đ ghi rõ dùng cho HĐ 4</td></tr>
+    `
+    : `
+      <tr><td><strong>HĐ 1: Khởi động</strong></td><td>10 phút</td><td>Tình huống thực tiễn gợi vấn đề</td><td>Slide / ảnh trực quan</td></tr>
+      <tr><td><strong>HĐ 2: Hình thành kiến thức</strong></td><td>65 phút (chia 2–3 HĐ nhỏ)</td><td>Kết hợp lí thuyết &amp; thực hành</td><td>PHT 1–3, sản phẩm nhóm/cá nhân</td></tr>
+      <tr><td><strong>HĐ 3: Luyện tập</strong></td><td>35 phút</td><td>Cá nhân / cặp đôi + chữa bài</td><td>Phiếu bài tập / bài thực hành</td></tr>
+      <tr><td><strong>HĐ 4: Vận dụng</strong></td><td>25 phút</td><td>Dự án nhỏ &amp; đánh giá Rubric</td><td>Rubric tổng 10đ khớp thang điểm</td></tr>
+    `;
+
+  tab.innerHTML = `
+    <div class="card">
+      <h2>Khung Gợi Ý KHBD – ${escapeHtml(prof.label)} (${cfg.periods} tiết = ${mins} phút)</h2>
+      <div class="meta-grid">
+        <div><strong>Môn học / Lớp:</strong> Tin học – Lớp ${cfg.grade}</div>
+        <div><strong>Bộ sách:</strong> Kết nối tri thức với cuộc sống</div>
+        <div><strong>Chủ đề:</strong> ${escapeHtml(lesson.topic)}</div>
+        <div><strong>Bài học:</strong> ${escapeHtml(lesson.name)}</div>
+        <div><strong>Thời lượng:</strong> ${cfg.periods} tiết (${mins} phút)</div>
+        <div><strong>Mức Năng lực số:</strong> ${escapeHtml(prof.levelLabel)}</div>
+        ${isThpt ? `<div><strong>Định hướng:</strong> ${cfg.orient === "ICT" ? "Tin học ứng dụng (ICT)" : cfg.orient === "CS" ? "Khoa học máy tính (CS)" : "Cốt lõi"}</div>` : ""}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>1. Yêu cầu cần đạt (Thông tư 32/2018/TT-BGDĐT)</h3>
+      ${yccdHtml}
+    </div>
+
+    <div class="card">
+      <h3>2. Gợi ý khai báo Năng lực Tin học &amp; Năng lực số (TT 02/2025 &amp; CV 3456)</h3>
+      <p><strong>Năng lực Tin học gợi ý:</strong> ${escapeHtml(lesson.nlHint)}</p>
+      <p><strong>Mã chỉ báo Năng lực số gợi ý (mức <code>${prof.level}</code>):</strong> ${nlsBadges}</p>
+      <p class="small-note">Lưu ý của trợ giảng Na Nguyễn: <em>“Sai NL số, phải đối chiếu với TT 02/2025. Nếu chưa biết viết thì không cần thêm vào.”</em></p>
+    </div>
+
+    <div class="card">
+      <h3>3. Gợi ý phân bổ thời gian (${cfg.periods} tiết = ${mins} phút) – đủ 4 hoạt động CV 5512</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Hoạt động</th><th>Thời lượng</th><th>Hình thức tổ chức gợi ý</th><th>Học liệu &amp; Sản phẩm kiểm tra</th></tr>
+          </thead>
+          <tbody>${pacingRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -410,11 +548,16 @@ document.getElementById("btn-run-scan").addEventListener("click", () => {
 });
 
 // ==========================================
-// DEEP AUTO-GRADING ENGINE
+// DEEP AUTO-GRADING ENGINE (Grades 9–12)
 // ==========================================
 function runScan(meta) {
   const raw = document.getElementById("khbd-text").value;
   const lower = raw.toLowerCase();
+  const prof = getProfile();
+  const lesson = getLesson();
+  const mins = targetMinutes();
+  const expectedLevel = prof.level; // TC2 for 9, NC1 for 10-12
+  const wrongLevel = expectedLevel === "TC2" ? "NC1" : "TC2";
   const findings = [];
 
   const add = (group, level, weight, title, snippet = "", checkId = null) => {
@@ -435,31 +578,45 @@ function runScan(meta) {
       "Thêm dòng: Bộ sách: Kết nối tri thức với cuộc sống.", "h1");
   }
 
-  if (/chủ\s+đề\s+3/i.test(raw)) {
-    add("A. Phần đầu – Thông tin chung", "ok", 4,
-      "Đúng số Chủ đề trong SGK Tin học 9 KNTT (Chủ đề 3)", "", "h2");
-  } else if (/chủ\s+đề\s+d\b/i.test(raw)) {
-    add("A. Phần đầu – Thông tin chung", "warning", 4,
-      "Ghi “Chủ đề D” thay vì “Chủ đề 3” của SGK KNTT",
-      "TA Tuần 8 nhắc: theo sách KNTT lớp 9 là Chủ đề 3 (CT 2018 mới kí hiệu là Chủ đề D).", "h2");
+  if (cfg.grade === "9" && lesson.id === "b4") {
+    if (/chủ\s+đề\s+3/i.test(raw)) {
+      add("A. Phần đầu – Thông tin chung", "ok", 4, "Đúng số Chủ đề trong SGK Tin học 9 KNTT (Chủ đề 3)", "", "h2");
+    } else if (/chủ\s+đề\s+d\b/i.test(raw)) {
+      add("A. Phần đầu – Thông tin chung", "warning", 4,
+        "Ghi “Chủ đề D” thay vì “Chủ đề 3” của SGK KNTT",
+        "TA Tuần 8 nhắc: theo sách KNTT lớp 9 là Chủ đề 3 (CT 2018 mới kí hiệu là Chủ đề D).", "h2");
+    } else {
+      add("A. Phần đầu – Thông tin chung", "warning", 4,
+        "Chưa thấy tên Chủ đề 3: Đạo đức, pháp luật và văn hoá trong môi trường số", "", "h2");
+    }
+  } else if (new RegExp(`lớp\\s*[:\\s]*${cfg.grade}\\b|tin\\s*học\\s*${cfg.grade}\\b`, "i").test(raw)) {
+    add("A. Phần đầu – Thông tin chung", "ok", 4, `Khớp khối lớp đã chọn: Lớp ${cfg.grade}`, "", "h2");
   } else {
-    add("A. Phần đầu – Thông tin chung", "warning", 4,
-      "Chưa thấy tên Chủ đề 3: Đạo đức, pháp luật và văn hoá trong môi trường số", "", "h2");
+    add("A. Phần đầu – Thông tin chung", "warning", 4, `Chưa thấy ghi rõ “Lớp ${cfg.grade}” / “Tin học ${cfg.grade}”`, "", "h2");
   }
 
-  if (/bài\s*4[\s.:–-]+một\s+số\s+vấn\s+đề\s+pháp\s+l[íi]/i.test(raw)) {
-    add("A. Phần đầu – Thông tin chung", "ok", 3, "Đúng tên Bài 4 Tin học 9", "", "h3");
+  if (lesson.matchRegex.test(raw)) {
+    add("A. Phần đầu – Thông tin chung", "ok", 3, `Khớp bài học / chế độ: ${lesson.name}`, "", "h3");
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 3,
-      "Chưa thấy đúng tên “Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet”", "", "h3");
+      `Chưa thấy đúng tên “${lesson.name}” (kiểm tra lại dropdown chọn bài ở đầu trang)`, "", "h3");
   }
 
-  if (/1\s*tiết/i.test(raw) || /45\s*phút/i.test(raw)) {
-    add("A. Phần đầu – Thông tin chung", "ok", 3, "Đã ghi rõ thời lượng 1 tiết / 45 phút", "", "h3");
+  if (new RegExp(`${cfg.periods}\\s*tiết|${mins}\\s*phút`, "i").test(raw)) {
+    add("A. Phần đầu – Thông tin chung", "ok", 3, `Đã ghi rõ thời lượng ${cfg.periods} tiết / ${mins} phút`, "", "h3");
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 3,
-      "Chưa ghi rõ thời lượng 1 tiết (45 phút)",
-      "Nếu dùng bài gốc 2 tiết mà nộp 1 tiết, hãy ghi rõ “Tiết 1/2 (45 phút)”.", "h3");
+      `Chưa ghi rõ thời lượng ${cfg.periods} tiết (${mins} phút)`,
+      `Nếu trích từ bài dài hơn, hãy ghi rõ “Tiết 1/2 (45 phút)” hoặc đổi bộ chọn Thời lượng ở đầu trang.`, "h3");
+  }
+
+  if (Number(cfg.grade) >= 10) {
+    if (/định\s*hướng/i.test(raw)) {
+      add("A. Phần đầu – Thông tin chung", "ok", 2, "Đã ghi rõ dòng Định hướng (Tin học ứng dụng / Khoa học máy tính)", "", "h3");
+    } else {
+      add("A. Phần đầu – Thông tin chung", "warning", 2,
+        "Với KHBD THPT (Lớp 10–12), nên ghi rõ dòng Định hướng (ICT / CS) theo CT 2018", "", "h3");
+    }
   }
 
   // --- GROUP B: MỤC I – MỤC TIÊU ---
@@ -479,20 +636,17 @@ function runScan(meta) {
         "Mục tiêu không dính động từ mơ hồ (“nắm được / hiểu được / biết được”)", "", "o1");
     }
 
-    // Check 3 YCCĐ keywords
-    const yccdHits = [
-      { ok: /tác\s*động\s*tiêu\s*cực/.test(objLower), name: "tác động tiêu cực của công nghệ số" },
-      { ok: /(luật\s*công\s*nghệ\s*thông\s*tin|luật\s*cntt|nghị\s*định)/.test(objLower), name: "Luật CNTT / nghị định dịch vụ Internet" },
-      { ok: /(vi\s*phạm\s*pháp\s*luật|trái\s*đạo\s*đức|thiếu\s*văn\s*ho[áa])/.test(objLower), name: "hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá" }
-    ];
-    const missingYccd = yccdHits.filter(x => !x.ok).map(x => x.name);
-    if (!missingYccd.length) {
-      add("B. Mục I – Mục tiêu", "ok", 6,
-        "Bao phủ đủ 3 YCCĐ của Bài 4 theo CT GDPT 2018 (tr. 37)", "", "o2");
-    } else {
-      add("B. Mục I – Mục tiêu", "warning", 6,
-        `Có thể thiếu YCCĐ CT GDPT 2018: ${missingYccd.join("; ")}`,
-        "Đối chiếu nguyên văn 3 YCCĐ ở tab Khung Gợi Ý Bài 4.", "o2");
+    // Lesson-specific YCCĐ
+    if (lesson.yccd.length) {
+      const missingYccd = lesson.yccd.filter(y => !y.kw.test(objLower)).map(y => y.short);
+      if (!missingYccd.length) {
+        add("B. Mục I – Mục tiêu", "ok", 6,
+          `Bao phủ đủ ${lesson.yccd.length} YCCĐ trọng tâm của ${lesson.name} (CT 2018)`, "", "o2");
+      } else {
+        add("B. Mục I – Mục tiêu", "warning", 6,
+          `Có thể thiếu YCCĐ CT GDPT 2018: ${missingYccd.join("; ")}`,
+          `Đối chiếu nguyên văn YCCĐ ở tab Khung Gợi Ý Lớp ${cfg.grade}.`, "o2");
+      }
     }
 
     // NLa-NLe
@@ -501,21 +655,26 @@ function runScan(meta) {
         "Có khai báo mã năng lực Tin học (NLa–NLe)", "", "o3");
     } else {
       add("B. Mục I – Mục tiêu", "warning", 5,
-        "Chưa khai báo mã thành phần năng lực Tin học (gợi ý: NLb)",
-        "Bài 4 chủ yếu phát triển NLb – Ứng xử phù hợp trong môi trường số.", "o3");
+        `Chưa khai báo mã thành phần năng lực Tin học (gợi ý: ${lesson.nlHint})`, "", "o3");
     }
 
-    // NLS TT 02/2025
-    if (/(2\.5\.tc2a|2\.5\.tc2b|3\.3\.tc2a|02\/2025|3456)/i.test(objText)) {
+    // NLS TT 02/2025 level-aware (TC2 vs NC1)
+    const hasExpected = new RegExp(`\\b[1-6]\\.[1-6]\\.${expectedLevel}[a-z]?\\b`, "i").test(objText);
+    const hasWrong = new RegExp(`\\b[1-6]\\.[1-6]\\.${wrongLevel}[a-z]?\\b`, "i").test(objText);
+    if (hasWrong) {
+      add("B. Mục I – Mục tiêu", "error", 6,
+        `Dùng sai bậc Năng lực số cho Lớp ${cfg.grade}: phát hiện mã ${wrongLevel} (đúng phải là ${expectedLevel})`,
+        `Theo TT 02/2025 & CV 3456: Lớp 8–9 dùng mức TC2; Lớp 10–12 dùng mức NC1. Gợi ý: ${lesson.nlsCodes.join(", ")}.`, "o4");
+    } else if (hasExpected || /(02\/2025|3456)/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "ok", 6,
-        "Có đối chiếu Năng lực số chuẩn TT 02/2025 / CV 3456", "", "o4");
+        `Có đối chiếu Năng lực số đúng chuẩn ${expectedLevel} (TT 02/2025 & CV 3456)`, "", "o4");
     } else if (/năng\s*lực\s*số/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "error", 6,
-        "Có mục Năng lực số nhưng chưa thấy mã chỉ báo TT 02/2025 / CV 3456",
-        "TA Na Nguyễn: “Sai NL số, phải đối chiếu TT 02/2025”. Mã chuẩn Bài 4 lớp 9: 2.5.TC2a, 2.5.TC2b, 3.3.TC2a.", "o4");
+        `Có mục Năng lực số nhưng chưa thấy mã chỉ báo ${expectedLevel} (TT 02/2025 & CV 3456)`,
+        `TA Na Nguyễn: “Sai NL số, phải đối chiếu TT 02/2025”. Mã gợi ý Lớp ${cfg.grade}: ${lesson.nlsCodes.join(", ")}.`, "o4");
     } else {
       add("B. Mục I – Mục tiêu", "warning", 6,
-        "Chưa bổ sung Năng lực số theo TT 02/2025 & CV 3456 (gợi ý: 2.5.TC2a, 2.5.TC2b, 3.3.TC2a)", "", "o4");
+        `Chưa bổ sung Năng lực số theo TT 02/2025 & CV 3456 (gợi ý ${expectedLevel}: ${lesson.nlsCodes.join(", ")})`, "", "o4");
     }
 
     if (/năng\s*lực\s*chung|giao\s*tiếp\s*và\s*hợp\s*tác|giải\s*quyết\s*vấn\s*đề/i.test(objText)) {
@@ -548,7 +707,6 @@ function runScan(meta) {
         "TA Na Nguyễn (Tuần 13): Không dùng động từ ở đây, chỉ liệt kê thiết bị & học liệu.", "m3");
     }
 
-    // Cross-check Mục III vs Mục II
     const checks1to1 = [
       { procRe: /giấy\s*a0/i, matRe: /giấy\s*a0/i, label: "giấy A0" },
       { procRe: /giấy\s*a4/i, matRe: /giấy\s*a4/i, label: "giấy A4" },
@@ -589,6 +747,7 @@ function runScan(meta) {
   }
 
   // --- GROUP D: MỤC III – TIẾN TRÌNH DẠY HỌC ---
+  const groupD = `D. Mục III – Tiến trình dạy học (${cfg.periods} tiết = ${mins} phút)`;
   if (procMatch) {
     const acts = [
       { re: /khởi\s*động|mở\s*đầu/i, name: "HĐ 1: Khởi động" },
@@ -598,56 +757,55 @@ function runScan(meta) {
     ];
     const missActs = acts.filter(a => !a.re.test(procText)).map(a => a.name);
     if (!missActs.length) {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "ok", 6, "Có đủ 4 hoạt động theo khung CV 5512", "", "p2");
+      add(groupD, "ok", 6, "Có đủ 4 hoạt động theo khung CV 5512", "", "p2");
     } else {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "error", 6, `Thiếu hoạt động: ${missActs.join(", ")}`, "", "p2");
+      add(groupD, "error", 6, `Thiếu hoạt động: ${missActs.join(", ")}`, "", "p2");
     }
 
     const missingSteps = [1, 2, 3, 4].filter(n => !new RegExp(`bước\\s*${n}\\b`, "i").test(procText));
     if (!missingSteps.length) {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "ok", 5, "Trình bày đủ Bước 1–4 trong tổ chức thực hiện", "", "p6");
+      add(groupD, "ok", 5, "Trình bày đủ Bước 1–4 trong tổ chức thực hiện", "", "p6");
     } else {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "warning", 5, `Thiếu nhãn bước: Bước ${missingSteps.join(", ")}`, "", "p6");
+      add(groupD, "warning", 5, `Thiếu nhãn bước: Bước ${missingSteps.join(", ")}`, "", "p6");
     }
 
-    const actTimes = [...procText.matchAll(/(?:^|\n)\s*(?:[1-4]\.\s*)?(?:hoạt\s*động|hđ)\s*(?:[1-4]|khởi\s*động|hình\s*thành|luyện\s*tập|vận\s*dụng)[^\n]{0,70}?\((\d{1,2})\s*(?:phút|p|')\)/gi)].map(m => Number(m[1]));
+    const actTimes = [...procText.matchAll(/(?:^|\n)\s*(?:[1-4]\.\s*)?(?:hoạt\s*động|hđ)\s*(?:[1-4]|khởi\s*động|hình\s*thành|luyện\s*tập|vận\s*dụng)[^\n]{0,70}?\((\d{1,3})\s*(?:phút|p|')\)/gi)].map(m => Number(m[1]));
     if (actTimes.length) {
       const sum = actTimes.reduce((a, b) => a + b, 0);
-      if (sum === 45) {
-        add("D. Mục III – Tiến trình dạy học (45 phút)", "ok", 8, `Tổng thời lượng các hoạt động chính = 45 phút (${actTimes.join(" + ")})`, "", "p1");
+      if (sum === mins) {
+        add(groupD, "ok", 8, `Tổng thời lượng các hoạt động chính = ${mins} phút (${actTimes.join(" + ")})`, "", "p1");
       } else {
-        add("D. Mục III – Tiến trình dạy học (45 phút)", "warning", 8,
-          `Tổng số phút ở tiêu đề hoạt động = ${sum} phút (khác 45 phút cho 1 tiết)`,
-          `Các mốc đọc được: ${actTimes.join(" + ")} phút. Kiểm tra lại để đảm bảo không cộng trùng hoạt động con hoặc vượt quá 1 tiết.`, "p1");
+        add(groupD, "warning", 8,
+          `Tổng số phút ở tiêu đề hoạt động = ${sum} phút (khác ${mins} phút cho ${cfg.periods} tiết)`,
+          `Các mốc đọc được: ${actTimes.join(" + ")} phút. Kiểm tra lại để đảm bảo không cộng trùng hoạt động con hoặc chọn lại Thời lượng ở đầu trang.`, "p1");
       }
     } else {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "warning", 8,
+      add(groupD, "warning", 8,
         "Chưa ghi rõ số phút dạng “(X phút)” ở đầu mỗi hoạt động",
         "TA yêu cầu ghi rõ thời lượng cho cả hoạt động lẫn từng bước.", "p1");
     }
 
     if (/dự\s*kiến\s*(câu\s*)?trả\s*lời/i.test(procText) && /xử\s*l[íy]\s*của\s*g(iáo\s*)?v(iên)?/i.test(procText)) {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "ok", 4,
-        "Có bảng Dự kiến câu trả lời của HS & Xử lý của GV", "", "p5");
+      add(groupD, "ok", 4, "Có bảng Dự kiến câu trả lời của HS & Xử lý của GV", "", "p5");
     } else {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "warning", 4,
+      add(groupD, "warning", 4,
         "Chưa thấy đầy đủ cặp mục “Dự kiến câu trả lời” và “Xử lý của GV”",
         "Theo hướng dẫn HNUE, phần Sản phẩm nên lập bảng gồm phương án HS trả lời đúng, trả lời sai và cách xử lí của GV.", "p5");
     }
 
     if (/\bnhóm\s+(10|11|12)\b/i.test(procText)) {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "warning", 4,
+      add(groupD, "warning", 4,
         "Phát hiện nhóm đông (10–12 HS)",
         "TA Tuần 13 nhắc: nhóm đông + nhiệm vụ đơn giản dễ ỷ lại; HĐ Luyện tập nên làm cá nhân hoặc cặp đôi.", "p7");
     }
 
     if (/giấy\s*nháp/i.test(procText)) {
-      add("D. Mục III – Tiến trình dạy học (45 phút)", "warning", 3,
+      add(groupD, "warning", 3,
         "Có yêu cầu ghi sản phẩm trên “giấy nháp”",
         "TA Tuần 13: Sản phẩm ghi giấy nháp khó trình bày/đánh giá → nên đổi sang Phiếu học tập.", "p5");
     }
   } else {
-    add("D. Mục III – Tiến trình dạy học (45 phút)", "error", 20, "Thiếu hẳn mục III. TIẾN TRÌNH DẠY HỌC", "", "p1");
+    add(groupD, "error", 20, "Thiếu hẳn mục III. TIẾN TRÌNH DẠY HỌC", "", "p1");
   }
 
   // --- GROUP E: PHỤ LỤC, RUBRIC, TRẮC NGHIỆM & CHÍNH TẢ ---
@@ -850,7 +1008,39 @@ document.getElementById("btn-export-scan-md").addEventListener("click", () => {
   copyText(md, "Đã copy báo cáo chấm lỗi (Markdown)!");
 });
 
+// Config selector listeners
+document.getElementById("cfg-grade").addEventListener("change", (e) => {
+  cfg.grade = e.target.value;
+  const prof = getProfile();
+  cfg.periods = prof.defaultPeriods;
+  cfg.lessonId = prof.defaultLesson;
+  saveCfg();
+  syncHeaderAndConfigUI();
+  if (lastScan) runScan(lastScan.meta);
+});
+
+document.getElementById("cfg-periods").addEventListener("change", (e) => {
+  cfg.periods = Number(e.target.value);
+  saveCfg();
+  syncHeaderAndConfigUI();
+  if (lastScan) runScan(lastScan.meta);
+});
+
+document.getElementById("cfg-orient").addEventListener("change", (e) => {
+  cfg.orient = e.target.value;
+  saveCfg();
+  syncHeaderAndConfigUI();
+});
+
+document.getElementById("cfg-lesson").addEventListener("change", (e) => {
+  cfg.lessonId = e.target.value;
+  saveCfg();
+  syncHeaderAndConfigUI();
+  if (lastScan) runScan(lastScan.meta);
+});
+
 // Init
+syncHeaderAndConfigUI();
 renderChecklist();
 renderCirculars();
 renderComments();

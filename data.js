@@ -369,3 +369,208 @@ A. Học trực tuyến.
 B. Đọc báo chính thống.
 C. Cố ý đăng tải, phát tán thông tin sai sự thật, xuyên tạc, vu khống và xúc phạm danh dự, nhân phẩm của cá nhân, tổ chức khác lên mạng xã hội.
 D. Tìm tài liệu làm bài tập.`;
+
+const GRADE_PROFILES = {
+  "9": {
+    label: "Tin học 9 (THCS)",
+    level: "TC2",
+    levelLabel: "TC2 – Trung cấp 2 (TT 02/2025 & CV 3456)",
+    defaultPeriods: 1,
+    defaultLesson: "b4",
+    lessons: [
+      {
+        id: "b4",
+        name: "Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet",
+        topic: "Chủ đề 3 (CT2018: Chủ đề D) – Đạo đức, pháp luật và văn hoá trong môi trường số",
+        matchRegex: /bài\s*4[\s.:–-]+một\s+số\s+vấn\s+đề\s+pháp\s+l[íi]/i,
+        nlHint: "NLb (Ứng xử phù hợp trong môi trường số)",
+        nlsCodes: ["2.5.TC2a", "2.5.TC2b", "3.3.TC2a"],
+        yccd: [
+          {
+            text: "Trình bày được một số tác động tiêu cực của công nghệ kĩ thuật số đối với đời sống con người và xã hội, nêu được ví dụ minh hoạ.",
+            kw: /tác\s*động\s*tiêu\s*cực/i,
+            short: "tác động tiêu cực của công nghệ số"
+          },
+          {
+            text: "Nêu được một số nội dung liên quan đến luật Công nghệ thông tin, nghị định về sử dụng dịch vụ Internet, các khía cạnh pháp lí của việc sở hữu, sử dụng và trao đổi thông tin.",
+            kw: /(luật\s*công\s*nghệ\s*thông\s*tin|luật\s*cntt|nghị\s*định)/i,
+            short: "Luật CNTT / nghị định dịch vụ Internet"
+          },
+          {
+            text: "Nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá khi hoạt động trong môi trường số thông qua một vài ví dụ.",
+            kw: /(vi\s*phạm\s*pháp\s*luật|trái\s*đạo\s*đức|thiếu\s*văn\s*ho[áa])/i,
+            short: "hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá"
+          }
+        ]
+      },
+      {
+        id: "gen9",
+        name: "Kiểm tra chung bất kì bài nào – Tin học 9",
+        topic: "Tất cả chủ đề A, C, D, E, F, G – Lớp 9 (CT GDPT 2018)",
+        matchRegex: /lớp\s*[:\s]*9\b|tin\s*học\s*9\b/i,
+        nlHint: "NLa / NLb / NLc / NLd / NLe (phù hợp bài dạy)",
+        nlsCodes: ["1.2.TC2a", "2.5.TC2a", "2.5.TC2b", "3.3.TC2a"],
+        yccd: []
+      }
+    ]
+  },
+  "10": {
+    label: "Tin học 10 (THPT)",
+    level: "NC1",
+    levelLabel: "NC1 – Nâng cao 1 (TT 02/2025 & CV 3456)",
+    defaultPeriods: 2,
+    defaultLesson: "b9_10",
+    lessons: [
+      {
+        id: "b9_10",
+        name: "Bài 9. An toàn trên không gian mạng (2 tiết)",
+        topic: "Chủ đề 2 (CT2018: Chủ đề B) – Mạng máy tính và Internet",
+        matchRegex: /bài\s*9[\s.:–-]+an\s+toàn\s+trên\s+không\s+gian\s+mạng/i,
+        nlHint: "NLb (Ứng xử phù hợp trong môi trường số)",
+        nlsCodes: ["4.1.NC1a", "4.1.NC1b", "4.1.NC1c", "4.1.NC1d", "4.2.NC1a", "2.6.NC1b"],
+        yccd: [
+          {
+            text: "Nêu được những nguy cơ và tác hại nếu tham gia các hoạt động trên Internet một cách bất cẩn và thiếu hiểu biết. Trình bày được một số cách đề phòng những tác hại đó.",
+            kw: /nguy\s*cơ|tác\s*hại/i,
+            short: "nguy cơ, tác hại và cách đề phòng trên Internet"
+          },
+          {
+            text: "Nêu được một vài cách phòng vệ khi bị bắt nạt trên mạng. Biết cách tự bảo vệ dữ liệu của cá nhân.",
+            kw: /bắt\s*nạt|dữ\s*liệu\s*(của\s*)?cá\s*nhân/i,
+            short: "phòng vệ bắt nạt mạng & bảo vệ dữ liệu cá nhân"
+          },
+          {
+            text: "Trình bày được sơ lược về phần mềm độc hại. Sử dụng được một số công cụ thông dụng để ngăn ngừa và diệt phần mềm độc hại.",
+            kw: /phần\s*mềm\s*(độc\s*hại|xấu)|mã\s*độc|virus|trojan|worm/i,
+            short: "phần mềm độc hại & công cụ phòng chống"
+          }
+        ]
+      },
+      {
+        id: "b11_10",
+        name: "Bài 11. Ứng xử trên môi trường số. Nghĩa vụ tôn trọng bản quyền",
+        topic: "Chủ đề 3 (CT2018: Chủ đề D) – Đạo đức, pháp luật và văn hoá trong môi trường số",
+        matchRegex: /bài\s*11[\s.:–-]+ứng\s+xử|nghĩa\s+vụ\s+tuân\s+thủ\s+pháp\s+l[íi]/i,
+        nlHint: "NLb (Ứng xử phù hợp trong môi trường số)",
+        nlsCodes: ["2.5.NC1a", "3.3.NC1a", "4.2.NC1a"],
+        yccd: [
+          {
+            text: "Nêu được một số vấn đề nảy sinh về pháp luật, đạo đức, văn hoá khi giao tiếp qua mạng và ví dụ vi phạm bản quyền thông tin, sản phẩm số.",
+            kw: /bản\s*quyền|vi\s*phạm/i,
+            short: "vấn đề pháp luật/đạo đức/bản quyền số"
+          },
+          {
+            text: "Trình bày và giải thích được một số nội dung cơ bản của Luật CNTT, Nghị định quản lí dịch vụ CNTT, Luật An ninh mạng.",
+            kw: /luật\s*an\s*ninh\s*mạng|luật\s*cntt|luật\s*công\s*nghệ\s*thông\s*tin/i,
+            short: "Luật CNTT, Nghị định & Luật An ninh mạng"
+          }
+        ]
+      },
+      {
+        id: "gen10",
+        name: "Kiểm tra chung bất kì bài nào – Tin học 10",
+        topic: "Tất cả chủ đề A, B, D, E, F, G – Lớp 10 (ICT / CS)",
+        matchRegex: /lớp\s*[:\s]*10\b|tin\s*học\s*10\b/i,
+        nlHint: "NLa–NLe phù hợp mạch kiến thức (ICT/CS)",
+        nlsCodes: ["1.1.NC1a", "2.2.NC1a", "3.4.NC1a", "4.1.NC1b", "4.2.NC1a"],
+        yccd: []
+      }
+    ]
+  },
+  "11": {
+    label: "Tin học 11 (THPT)",
+    level: "NC1",
+    levelLabel: "NC1 – Nâng cao 1 (TT 02/2025 & CV 3456)",
+    defaultPeriods: 2,
+    defaultLesson: "gen11",
+    lessons: [
+      {
+        id: "d11",
+        name: "Chủ đề D. Ứng xử văn hoá và an toàn trên mạng (Lớp 11)",
+        topic: "Chủ đề D – Đạo đức, pháp luật và văn hoá trong môi trường số (Lớp 11)",
+        matchRegex: /ứng\s+xử\s+văn\s+ho[áa]|an\s+toàn\s+trên\s+mạng|lớp\s*[:\s]*11\b/i,
+        nlHint: "NLb (Ứng xử phù hợp trong môi trường số)",
+        nlsCodes: ["2.5.NC1a", "4.1.NC1b", "4.2.NC1a", "4.3.NC1a"],
+        yccd: [
+          {
+            text: "Nêu được một số dạng lừa đảo phổ biến trên mạng và những biện pháp phòng tránh.",
+            kw: /lừa\s*đảo/i,
+            short: "các dạng lừa đảo trên mạng và cách phòng tránh"
+          },
+          {
+            text: "Giao tiếp được trên mạng qua email, mạng xã hội, diễn đàn một cách văn hoá, tôn trọng người khác và tuân thủ pháp luật.",
+            kw: /văn\s*ho[áa]|tôn\s*trọng|ứng\s*xử/i,
+            short: "giao tiếp văn hoá, an toàn trên mạng"
+          }
+        ]
+      },
+      {
+        id: "gen11",
+        name: "Kiểm tra chung bất kì bài nào – Tin học 11",
+        topic: "Chủ đề A (HĐH, phần mềm nguồn mở), C, D, E, F (CSDL / Kĩ thuật lập trình), G",
+        matchRegex: /lớp\s*[:\s]*11\b|tin\s*học\s*11\b/i,
+        nlHint: "NLa–NLe phù hợp định hướng (ICT: CSDL/chỉnh sửa ảnh; CS: thuật toán)",
+        nlsCodes: ["1.3.NC1a", "2.1.NC1a", "3.1.NC1a", "3.4.NC1a", "5.2.NC1a"],
+        yccd: []
+      }
+    ]
+  },
+  "12": {
+    label: "Tin học 12 (THPT)",
+    level: "NC1",
+    levelLabel: "NC1 – Nâng cao 1 (TT 02/2025 & CV 3456)",
+    defaultPeriods: 2,
+    defaultLesson: "gen12",
+    lessons: [
+      {
+        id: "ai12",
+        name: "Chủ đề A. Giới thiệu Trí tuệ nhân tạo (AI – Lớp 12)",
+        topic: "Chủ đề A – Máy tính và xã hội tri thức (Lớp 12)",
+        matchRegex: /trí\s*tuệ\s*nhân\s*tạo|\bai\b/i,
+        nlHint: "NLa / NLb / NLc (khai thác AI có trách nhiệm & an toàn)",
+        nlsCodes: ["6.1.NC1a", "6.2.NC1c", "4.3.NC1b"],
+        yccd: [
+          {
+            text: "Giải thích được sơ lược về khái niệm Trí tuệ nhân tạo (AI) và nêu được ví dụ minh hoạ ứng dụng thực tế.",
+            kw: /trí\s*tuệ\s*nhân\s*tạo|\bai\b/i,
+            short: "khái niệm và ứng dụng Trí tuệ nhân tạo (AI)"
+          },
+          {
+            text: "Nêu được cảnh báo về sự phát triển của AI đối với đời sống và đạo đức/pháp lí khi sử dụng AI.",
+            kw: /cảnh\s*báo|đạo\s*đức|rủi\s*ro/i,
+            short: "cảnh báo rủi ro, đạo đức và pháp lí của AI"
+          }
+        ]
+      },
+      {
+        id: "d12",
+        name: "Chủ đề D. Gìn giữ tính nhân văn trong thế giới ảo (Lớp 12)",
+        topic: "Chủ đề D – Đạo đức, pháp luật và văn hoá trong môi trường số (Lớp 12)",
+        matchRegex: /tính\s*nhân\s*văn|thế\s*giới\s*ảo/i,
+        nlHint: "NLb (Ứng xử phù hợp trong môi trường số)",
+        nlsCodes: ["2.5.NC1a", "4.3.NC1a", "4.3.NC1b"],
+        yccd: [
+          {
+            text: "Phân tích được ưu, nhược điểm của giao tiếp trong thế giới ảo và nêu được ví dụ minh hoạ.",
+            kw: /ưu[,\s]*nhược\s*điểm|thế\s*giới\s*ảo/i,
+            short: "ưu, nhược điểm của giao tiếp trong thế giới ảo"
+          },
+          {
+            text: "Thể hiện được tính nhân văn khi tham gia giao tiếp trên không gian mạng.",
+            kw: /nhân\s*văn/i,
+            short: "giữ gìn tính nhân văn trên không gian mạng"
+          }
+        ]
+      },
+      {
+        id: "gen12",
+        name: "Kiểm tra chung bất kì bài nào – Tin học 12",
+        topic: "Chủ đề A (AI), B, D, E/F (Tạo trang web ICT / Học máy & Mô phỏng CS), G",
+        matchRegex: /lớp\s*[:\s]*12\b|tin\s*học\s*12\b/i,
+        nlHint: "NLa–NLe phù hợp định hướng (ICT: Tạo web; CS: Học máy/KHDL)",
+        nlsCodes: ["3.1.NC1a", "3.2.NC1a", "3.4.NC1a", "5.4.NC1a", "6.2.NC1c"],
+        yccd: []
+      }
+    ]
+  }
+};

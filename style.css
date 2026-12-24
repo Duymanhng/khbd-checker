@@ -102,6 +102,47 @@ code {
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* Config Bar inside header */
+.config-bar {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-end;
+}
+
+.cfg-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.cfg-item select {
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #fff;
+  color: var(--text);
+  min-width: 170px;
+}
+
+.cfg-wide {
+  flex: 1;
+  min-width: 240px;
+}
+
+.cfg-wide select {
+  width: 100%;
+}
+
 /* Tabs */
 .tabs-bar {
   background: var(--surface);
