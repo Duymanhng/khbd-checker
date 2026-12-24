@@ -397,7 +397,7 @@ window.Rules5512 = (function () {
       // Mục II.3 CV 5512: Smartphone warning + Assessment by comments
       const phoneRe = /(điện\s*thoại(\s*di\s*động)?|smartphone|quét\s*(mã\s*)?qr)/i;
       if (phoneRe.test(procText)) {
-        const hasBackup = /(dùng\s*chung|không\s*bắt\s*buộc|thay\s*thế|phiếu\s*giấy|nhóm\s*chung)/i.test(procText);
+        const hasBackup = /(dùng\s*chung\s*(điện\s*thoại|thiết\s*bị|nhóm)|không\s*bắt\s*buộc.{0,30}(điện\s*thoại|thiết\s*bị)|thiết\s*bị\s*thay\s*thế|phiếu\s*giấy\s*(thay\s*thế|cho\s*hs)|làm\s*(bài\s*)?trên\s*giấy)/i.test(procText);
         if (!hasBackup) {
           add(gD, "warning", 3,
             "Có sử dụng điện thoại di động / quét QR nhưng chưa nêu phương án cho HS không có thiết bị (Mục II.3 CV 5512)",
