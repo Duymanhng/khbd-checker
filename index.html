@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kiểm Duyệt KHBD Tin học 6–12 | KNTT</title>
   <meta name="description" content="Tải lên tệp KHBD (.docx, .pdf, .odt...) Tin học lớp 6–12 để web tự động kiểm tra nội dung, căn lề, phông chữ, Rubric theo CV 5512, TT 02/2025, CV 3456, CT GDPT 2018." />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
@@ -17,7 +17,7 @@
       <div class="brand">
         <div class="brand-badge" id="brand-badge">KHBD 9</div>
         <div>
-          <h1 id="header-title">Kiểm Duyệt KHBD Tin học – Lớp 9, 10, 11, 12</h1>
+          <h1 id="header-title">Kiểm Duyệt KHBD Tin học – Lớp 6 đến 12</h1>
           <p class="subtitle" id="header-subtitle">
             Chủ đề 3 (CT2018: D) · <strong>Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet</strong> · Bộ sách <em>Kết nối tri thức với cuộc sống</em>
           </p>
@@ -161,6 +161,11 @@
           <h3>💬 Comment Word có sẵn trong tệp bạn vừa tải lên</h3>
           <div id="existing-comments-list"></div>
         </div>
+
+        <details class="card">
+          <summary style="cursor:pointer;font-weight:700;color:var(--primary-dark);">🔍 Xem văn bản web đã trích xuất từ tệp (kiểm tra đối chiếu)</summary>
+          <pre id="extracted-preview" style="white-space:pre-wrap;font-size:0.82rem;max-height:320px;overflow:auto;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid var(--border);margin-top:10px;"></pre>
+        </details>
       </div>
     </section>
 
@@ -469,8 +474,9 @@
     </div>
   </div>
 
-  <script src="firebase-config.js?v=7"></script>
-  <script src="data.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="firebase-config.js?v=8"></script>
+  <script src="curriculum.js?v=8"></script>
+  <script src="data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

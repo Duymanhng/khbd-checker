@@ -18,10 +18,10 @@ function loadCfg() {
       grade: "9",
       periods: 1,
       orient: "ICT",
-      lessonId: "b4"
+      lessonId: "g9_b4"
     };
   } catch {
-    return { grade: "9", periods: 1, orient: "ICT", lessonId: "b4" };
+    return { grade: "9", periods: 1, orient: "ICT", lessonId: "g9_b4" };
   }
 }
 
@@ -227,14 +227,28 @@ function renderBlueprintDynamic() {
     </div>
 
     <div class="card">
-      <h3>2. Gợi ý khai báo Năng lực Tin học &amp; Năng lực số (TT 02/2025 &amp; CV 3456)</h3>
+      <h3>2. Ví dụ &amp; Câu hỏi bám sát SGK Kết nối tri thức với cuộc sống</h3>
+      <div class="two-col">
+        <div class="mini-box">
+          <h4>📘 Ví dụ / Tình huống SGK KNTT</h4>
+          <p style="margin:4px 0 0;">${escapeHtml(lesson.sgkExample || "Tham khảo ví dụ mở đầu và kiến thức mới trong SGK KNTT.")}</p>
+        </div>
+        <div class="mini-box">
+          <h4>❓ Câu hỏi / Bài tập SGK KNTT</h4>
+          <p style="margin:4px 0 0;">${escapeHtml(lesson.sgkQuestion || "Tham khảo câu hỏi giữa bài, Luyện tập và Vận dụng trong SGK KNTT.")}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. Gợi ý khai báo Năng lực Tin học &amp; Năng lực số (TT 02/2025 &amp; CV 3456)</h3>
       <p><strong>Năng lực Tin học gợi ý:</strong> ${escapeHtml(lesson.nlHint)}</p>
-      <p><strong>Mã chỉ báo Năng lực số gợi ý (mức <code>${prof.level}</code>):</strong> ${nlsBadges}</p>
+      <p><strong>Mã chỉ báo Năng lực số gợi ý (mức <code>${prof.level}</code>):</strong> ${nlsBadges || `<span class="muted">Tra bảng phụ lục TT 02/2025 theo mạch nội dung</span>`}</p>
       <p class="small-note">Lưu ý của trợ giảng Na Nguyễn: <em>“Sai NL số, phải đối chiếu với TT 02/2025. Nếu chưa biết viết thì không cần thêm vào.”</em></p>
     </div>
 
     <div class="card">
-      <h3>3. Gợi ý phân bổ thời gian (${cfg.periods} tiết = ${mins} phút) – đủ 4 hoạt động CV 5512</h3>
+      <h3>4. Gợi ý phân bổ thời gian (${cfg.periods} tiết = ${mins} phút) – đủ 4 hoạt động CV 5512</h3>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
@@ -640,7 +654,7 @@ async function parseDocxArrayBuffer(buf, meta) {
   }
 
   const paragraphs = Array.from(xml.getElementsByTagName("w:p"));
-  return paragraphs.map(p => p.textContent).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return paragraphs.map(p => p.textContent).join("\n").normalize("NFC").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 async function parseOdtArrayBuffer(buf, meta) {
@@ -656,7 +670,7 @@ async function parseOdtArrayBuffer(buf, meta) {
   meta.mediaCount = Object.keys(zip.files).filter(k => k.startsWith("Pictures/") && !zip.files[k].dir).length;
   meta.linkCount = xml.getElementsByTagName("text:a").length;
   const paragraphs = Array.from(xml.querySelectorAll("text\\:p, text\\:h, p, h"));
-  return paragraphs.map(p => p.textContent).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return paragraphs.map(p => p.textContent).join("\n").normalize("NFC").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 async function parsePdfArrayBuffer(buf, meta) {
@@ -671,21 +685,40 @@ async function parsePdfArrayBuffer(buf, meta) {
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const tc = await page.getTextContent();
-    let line = "";
+    let out = "";
     let lastY = null;
+    let lastRight = null;
     for (const item of tc.items) {
-      const y = item.transform ? Math.round(item.transform[5]) : null;
-      if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-        line += "\n";
-      } else if (line && !line.endsWith(" ") && !line.endsWith("\n")) {
-        line += " ";
+      const str = (item.str || "").normalize("NFC");
+      const tr = item.transform || [12, 0, 0, 12, 0, 0];
+      const fontSize = Math.max(6, Math.hypot(tr[0], tr[1]) || Math.abs(tr[3]) || 12);
+      const x = tr[4];
+      const y = tr[5];
+      const width = item.width || 0;
+
+      if (lastY !== null && Math.abs(y - lastY) > fontSize * 0.45) {
+        out += "\n";
+        lastRight = null;
+      } else if (lastRight !== null && str.length > 0) {
+        const gap = x - lastRight;
+        if (gap > fontSize * 0.18 && !out.endsWith(" ") && !out.endsWith("\n") && !str.startsWith(" ")) {
+          out += " ";
+        }
       }
-      line += item.str || "";
-      lastY = y;
+
+      out += str;
+      if (item.hasEOL) {
+        out += "\n";
+        lastY = null;
+        lastRight = null;
+      } else {
+        lastY = y;
+        lastRight = x + width;
+      }
     }
-    pages.push(line);
+    pages.push(out.replace(/[ \t]+\n/g, "\n").trim());
   }
-  return pages.join("\n\n").trim();
+  return pages.join("\n\n").normalize("NFC").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 async function handleUploadedFile(file) {
@@ -741,6 +774,7 @@ async function handleUploadedFile(file) {
     return;
   }
 
+  text = text.normalize("NFC");
   meta.wordCount = text.split(/\s+/).filter(Boolean).length;
   meta.linkCount += (text.match(/https?:\/\/[^\s)]+/gi) || []).length;
 
@@ -938,23 +972,25 @@ function findQuote(text, re) {
 }
 
 // ==========================================
-// ROBUST SECTION HEADING DETECTOR (handles Word auto-numbering <w:numPr> & PDF line breaks)
+// ROBUST SECTION HEADING DETECTOR (NFC normalized + Word auto-numbering + PDF line splits)
 // ==========================================
 function extractSections(raw) {
-  const lines = raw.split(/\r?\n/);
+  const norm = raw.normalize("NFC");
+  const lines = norm.split(/\r?\n/);
+
   const findLineIdx = (re, startAt = 0) => {
     for (let i = startAt; i < lines.length; i++) {
       const t = lines[i].replace(/\s+/g, " ").trim();
-      if (t.length > 0 && t.length <= 95 && re.test(t)) return i;
+      if (t.length > 0 && t.length <= 105 && re.test(t)) return i;
     }
     return -1;
   };
 
-  // Accept optional "I.", "II.", "III.", "IV." OR bare uppercase heading (Word auto-numbered lists strip I/II/III/IV!)
-  const idxI   = findLineIdx(/^(?:(?:i|1)\s*[.)–-]?\s*)?mục\s*tiêu\b/i);
-  const idxII  = findLineIdx(/^(?:(?:ii|2)\s*[.)–-]?\s*)?thiết\s*bị\s*dạy\s*học/i, Math.max(0, idxI + 1));
-  const idxIII = findLineIdx(/^(?:(?:iii|3)\s*[.)–-]?\s*)?tiến\s*trình\s*dạy\s*học/i, Math.max(0, idxII >= 0 ? idxII + 1 : idxI + 1));
-  const idxIV  = findLineIdx(/^(?:(?:iv|4)\s*[.)–-]?\s*)?phụ\s*lục\b/i, Math.max(0, idxIII >= 0 ? idxIII + 1 : 0));
+  // Match optional Roman numeral (I/II/III/IV), Arabic numeral (1/2/3/4), or bare heading (Word <w:numPr>)
+  const idxI   = findLineIdx(/^(?:(?:i|1)\s*[.):–-]?\s*)?mục\s*tiêu\b/i);
+  const idxII  = findLineIdx(/^(?:(?:ii|2)\s*[.):–-]?\s*)?thiết\s*bị\s*dạy\s*học/i, Math.max(0, idxI + 1));
+  const idxIII = findLineIdx(/^(?:(?:iii|3)\s*[.):–-]?\s*)?tiến\s*trình\s*dạy\s*học/i, Math.max(0, idxII >= 0 ? idxII + 1 : idxI + 1));
+  const idxIV  = findLineIdx(/^(?:(?:iv|4)\s*[.):–-]?\s*)?phụ\s*lục\b/i, Math.max(0, idxIII >= 0 ? idxIII + 1 : 0));
 
   const sliceBetween = (start, ...nexts) => {
     if (start < 0) return null;
@@ -976,7 +1012,10 @@ function extractSections(raw) {
 // DEEP AUTO-GRADING ENGINE (Grades 6–12)
 // ==========================================
 function runScan(meta, saveToHistory = false) {
-  const raw = document.getElementById("khbd-text").value;
+  const raw = document.getElementById("khbd-text").value.normalize("NFC");
+  const previewEl = document.getElementById("extracted-preview");
+  if (previewEl) previewEl.textContent = raw.slice(0, 6000) + (raw.length > 6000 ? "\n\n... (còn nữa)" : "");
+
   const prof = getProfile();
   const lesson = getLesson();
   const mins = targetMinutes();
@@ -1008,7 +1047,7 @@ function runScan(meta, saveToHistory = false) {
       "Thêm dòng: Bộ sách: Kết nối tri thức với cuộc sống.");
   }
 
-  if (cfg.grade === "9" && lesson.id === "b4") {
+  if (cfg.grade === "9" && lesson.id === "g9_b4") {
     if (/chủ\s+đề\s+3/i.test(raw)) {
       add("A. Phần đầu – Thông tin chung", "ok", 4, "Đúng số Chủ đề trong SGK Tin học 9 KNTT (Chủ đề 3)", "", "h2");
     } else if (/chủ\s+đề\s+d\b/i.test(raw)) {
@@ -1029,15 +1068,19 @@ function runScan(meta, saveToHistory = false) {
       `Thêm dòng: Môn học: Tin học; Lớp: ${cfg.grade}.`);
   }
 
-  if (lesson.matchRegex.test(raw)) {
-    add("A. Phần đầu – Thông tin chung", "ok", 3, `Khớp bài học / chế độ: ${lesson.name}`, "", "h3");
+  // Match selected lesson number or name
+  const lessonMatched = lesson.num && lesson.num !== 0
+    ? new RegExp(`bài\\s*0?${String(lesson.num).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(raw)
+    : new RegExp(`lớp\\s*[:\\s]*${cfg.grade}\\b|tin\\s*học\\s*${cfg.grade}\\b`, "i").test(raw);
+  if (lessonMatched) {
+    add("A. Phần đầu – Thông tin chung", "ok", 3, `Khớp bài học đã chọn: ${lesson.name}`, "", "h3");
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 3,
-      `Chưa thấy đúng tên “${lesson.name}”`,
-      "Kiểm tra lại tiêu đề bài học trong file hoặc đổi bài học ở thanh chọn trên đầu trang.", "h3");
+      `Chưa thấy đúng số/tên “${lesson.name}”`,
+      "Kiểm tra lại tiêu đề bài học trong file hoặc chọn đúng bài ở thanh cấu hình trên đầu trang.", "h3");
   }
 
-  if (new RegExp(`${cfg.periods}\\s*tiết|${mins}\\s*phút`, "i").test(raw)) {
+  if (new RegExp(`0?${cfg.periods}\\s*tiết|${mins}\\s*phút`, "i").test(raw)) {
     add("A. Phần đầu – Thông tin chung", "ok", 3, `Đã ghi rõ thời lượng ${cfg.periods} tiết / ${mins} phút`, "", "h3");
   } else {
     add("A. Phần đầu – Thông tin chung", "warning", 3,
@@ -1074,8 +1117,12 @@ function runScan(meta, saveToHistory = false) {
         "Mục tiêu không dính động từ mơ hồ (“nắm được / hiểu được / biết được”)", "", "o1");
     }
 
-    if (lesson.yccd.length) {
-      const missingYccd = lesson.yccd.filter(y => !y.kw.test(objLower)).map(y => y.short);
+    if (lesson.yccd && lesson.yccd.length) {
+      const missingYccd = lesson.yccd.filter(y => {
+        if (!y.kws || !y.kws.length) return false;
+        const hits = y.kws.filter(k => objLower.includes(k)).length;
+        return hits < Math.min(2, y.kws.length);
+      }).map(y => y.short);
       if (!missingYccd.length) {
         add("B. Mục I – Mục tiêu", "ok", 6,
           `Bao phủ đủ ${lesson.yccd.length} YCCĐ trọng tâm của ${lesson.name} (CT 2018)`, "", "o2");
@@ -1262,6 +1309,16 @@ function runScan(meta, saveToHistory = false) {
         "TA Tuần 13: Sản phẩm ghi giấy nháp khó trình bày, đối chiếu & chấm điểm.", "p5",
         findQuote(procText, draftRe),
         "Đổi thành Phiếu học tập số X (Phụ lục) hoặc giấy A0/A4.");
+    }
+
+    // Detect skipped sub-part label (e.g. "d) Sản phẩm", "e) Tổ chức thực hiện" skipping c)!)
+    const skipSubRe = /(?:^|\n)\s*d\)\s*sản\s*phẩm/i;
+    if (skipSubRe.test(procText)) {
+      add(groupD, "error", 3,
+        "Đánh nhầm thứ tự mục nhỏ: ghi “d) Sản phẩm” (nhảy cóc mất mục c)",
+        "Theo CV 5512, mỗi hoạt động gồm đúng 4 mục: a) Mục tiêu, b) Nội dung, c) Sản phẩm, d) Tổ chức thực hiện.", "p6",
+        findQuote(procText, skipSubRe),
+        "Sửa “d) Sản phẩm” → “c) Sản phẩm” và “e) Tổ chức thực hiện” → “d) Tổ chức thực hiện”.");
     }
   } else {
     add(groupD, "error", 20, "Thiếu hẳn mục III. TIẾN TRÌNH DẠY HỌC", "", "p1");
@@ -1878,6 +1935,10 @@ document.getElementById("cfg-orient").addEventListener("change", (e) => {
 
 document.getElementById("cfg-lesson").addEventListener("change", (e) => {
   cfg.lessonId = e.target.value;
+  const selected = getLesson();
+  if (selected && selected.periods) {
+    cfg.periods = selected.periods;
+  }
   saveCfg();
   syncHeaderAndConfigUI();
   if (lastScan) runScan(lastScan.meta, false);
