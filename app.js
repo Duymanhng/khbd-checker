@@ -1175,9 +1175,33 @@ function runScan(meta, saveToHistory = false) {
 
     if (/phẩm\s*chất/i.test(objText)) {
       add("B. Mục I – Mục tiêu", "ok", 3, "Có mục Phẩm chất", "", "o6");
+      const emptyQualRe = /(?:^|\n)\s*[-–•]\s*(?:trách\s*nhiệm|chăm\s*chỉ|trung\s*thực|nhân\s*ái|yêu\s*nước)\s*:\s*(?:\n|$)/i;
+      if (emptyQualRe.test(objText)) {
+        add("B. Mục I – Mục tiêu", "error", 3,
+          "Có đầu mục Phẩm chất bị bỏ trống nội dung biểu hiện",
+          "Mỗi phẩm chất liệt kê phải kèm biểu hiện hành vi cụ thể gắn với bài học.", "o6",
+          findQuote(objText, emptyQualRe),
+          "Viết bổ sung biểu hiện cụ thể ngay sau dấu hai chấm hoặc xóa dòng trống.");
+      }
     } else {
       add("B. Mục I – Mục tiêu", "error", 3, "Thiếu mục 3. Về phẩm chất", "Bắt buộc theo CV 5512 Phụ lục IV.", "o6", "",
         "Thêm mục 3. Về phẩm chất (VD: Trách nhiệm, Trung thực, Chăm chỉ) gắn hành vi cụ thể của HS.");
+    }
+
+    // Check if NLS codes declared in Mục I also appear in Mục III (per TS. Kiều Phương Thuỳ slide 25-26 & Bộ GDĐT sample)
+    const declaredNls = [...new Set((objText.match(/\b[1-6]\.[1-6]\.(?:CB[12]|TC[12]|NC1)[a-z]?\b/gi) || []).map(s => s.toUpperCase()))];
+    if (declaredNls.length && secs.procText) {
+      const procUpper = secs.procText.toUpperCase();
+      const usedInProc = declaredNls.filter(c => procUpper.includes(c));
+      if (usedInProc.length) {
+        add("B. Mục I – Mục tiêu", "ok", 3,
+          `Mã Năng lực số đã được gắn cụ thể vào Hoạt động ở Mục III (${usedInProc.join(", ")})`, "", "o4");
+      } else {
+        add("B. Mục I – Mục tiêu", "warning", 3,
+          `Đã khai báo mã NLS ở Mục I (${declaredNls.join(", ")}) nhưng chưa thấy gắn vào mục tiêu từng Hoạt động ở Mục III`,
+          "Theo tài liệu tập huấn NLS Bộ GDĐT & slide TS. Kiều Phương Thuỳ (tr. 25–26, 97–102), nên chỉ rõ mã NLS phát triển ở hoạt động nào.", "o4", "",
+          `Bổ sung mã ${declaredNls.join(", ")} vào mục a) Mục tiêu của các hoạt động tương ứng trong Phần III.`);
+      }
     }
   } else {
     add("B. Mục I – Mục tiêu", "error", 20, "Thiếu hẳn mục I. MỤC TIÊU (sai khung CV 5512)", "", "o1", "",
@@ -1190,11 +1214,19 @@ function runScan(meta, saveToHistory = false) {
 
   if (matText) {
     add("C. Mục II – Thiết bị dạy học & Học liệu", "ok", 4, "Có mục II. Thiết bị dạy học và học liệu", "", "m1");
+    const firstMatLine = (matText.split("\n")[0] || "").trim();
+    if (!/học\s*liệu/i.test(firstMatLine)) {
+      add("C. Mục II – Thiết bị dạy học & Học liệu", "warning", 2,
+        "Tiêu đề Mục II thiếu cụm “VÀ HỌC LIỆU” theo đúng tên CV 5512",
+        "Khung chuẩn Phụ lục IV CV 5512 là: “II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU”.", "m1",
+        `Tiêu đề hiện tại: “${firstMatLine}”`,
+        "Sửa thành: II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU.");
+    }
 
-    const verbMatRe = /nghiên\s+cứu\s+nội\s+dung/i;
+    const verbMatRe = /(?:nghiên\s+cứu\s+nội\s+dung|đọc\s+và\s+tìm\s+hiểu\s+trước)/i;
     if (verbMatRe.test(matText)) {
       add("C. Mục II – Thiết bị dạy học & Học liệu", "error", 5,
-        "Dùng động từ “Nghiên cứu nội dung” trong mục Học liệu",
+        "Dùng cụm động từ (“Nghiên cứu nội dung / Đọc và tìm hiểu trước”) trong mục Thiết bị & Học liệu",
         "TA Na Nguyễn (Tuần 13): Không dùng động từ ở đây vì không phải thiết bị hay học liệu.", "m3",
         findQuote(matText, verbMatRe),
         "Xóa cụm này, chỉ liệt kê danh từ: SGK (ghi rõ trang), slide bài giảng (có link), PHT, giấy A0/A4, bút dạ...");
@@ -1359,12 +1391,21 @@ function runScan(meta, saveToHistory = false) {
       "Thêm mục IV. PHỤ LỤC chứa đầy đủ Phiếu học tập và Rubric.");
   }
 
-  // Typos with exact quotes
+  // Typos with exact quotes (including real errors from KHBD CUỐI KÌ.docx & Nhóm 1)
   const typos = [
     { re: /\btrang\s+wed\b|\bwed\b/i, msg: "Lỗi chính tả “wed”", fix: "Sửa “wed” → “web”." },
     { re: /\bdơ\s+tay\b/i, msg: "Lỗi chính tả “dơ tay”", fix: "Sửa “dơ tay” → “giơ tay”." },
-    { re: /\bphóng\s+ngừa\b/i, msg: "Lỗi chính tả “phóng ngừa”", fix: "Sửa “phóng ngừa” → “phòng ngừa”." },
-    { re: /\bbắt\s+trên\s+mạng\b/i, msg: "Thiếu từ “bắt trên mạng”", fix: "Sửa thành “bắt nạt trên mạng”." }
+    { re: /\bphóng\s+(?:ngừa|tránh)\b/i, msg: "Lỗi chính tả “phóng ngừa / phóng tránh”", fix: "Sửa thành “phòng ngừa / phòng tránh”." },
+    { re: /\bbắt\s+trên\s+mạng\b/i, msg: "Thiếu từ “bắt trên mạng”", fix: "Sửa thành “bắt nạt trên mạng”." },
+    { re: /\bhạot\s+động\b/i, msg: "Lỗi đánh máy “hạot động”", fix: "Sửa thành “hoạt động”." },
+    { re: /\bthống\s+nhát\b/i, msg: "Lỗi đánh máy “thống nhát”", fix: "Sửa thành “thống nhất”." },
+    { re: /\bquấy\s+dối\b/i, msg: "Lỗi chính tả “quấy dối”", fix: "Sửa thành “quấy rối”." },
+    { re: /\bnhân\s+phảm\b/i, msg: "Lỗi đánh máy “nhân phảm”", fix: "Sửa thành “nhân phẩm”." },
+    { re: /\btổn\s+tương\b/i, msg: "Lỗi đánh máy “tổn tương”", fix: "Sửa thành “tổn thương”." },
+    { re: /\bgiả\s+mại\b/i, msg: "Lỗi đánh máy “giả mại”", fix: "Sửa thành “giả mạo”." },
+    { re: /\bnắm\s+vứng\b/i, msg: "Lỗi đánh máy “nắm vứng”", fix: "Sửa thành “nắm vững” (và tránh dùng trong mục tiêu)." },
+    { re: /\btiệp\s+đính\s+kèm\b/i, msg: "Lỗi chính tả “tiệp đính kèm”", fix: "Sửa thành “tệp đính kèm”." },
+    { re: /\bngắn\s+ngừa\b/i, msg: "Lỗi chính tả “ngắn ngừa”", fix: "Sửa thành “ngăn ngừa”." }
   ];
   const hitTypos = typos.filter(t => t.re.test(raw));
   if (!hitTypos.length) {
@@ -1522,13 +1563,13 @@ function runScan(meta, saveToHistory = false) {
 
       if (critPoints.length >= 2) {
         const sumPts = Math.round(critPoints.reduce((a, b) => a + b, 0) * 100) / 100;
-        if (Math.abs(sumPts - 10) < 0.01) {
-          add(groupF, "ok", 4, `Rubric cộng đúng tổng 10 điểm (${critPoints.join(" + ")} = 10đ)`);
+        if (Math.abs(sumPts - 10) < 0.01 || Math.abs(sumPts - 100) < 0.01) {
+          add(groupF, "ok", 4, `Rubric cộng đúng tổng ${sumPts} điểm (${critPoints.join(" + ")} = ${sumPts}đ)`);
         } else {
           add(groupF, "error", 4,
-            `Tổng điểm các tiêu chí trong Rubric = ${sumPts}đ (không bằng 10đ!)`,
+            `Tổng điểm các tiêu chí trong Rubric = ${sumPts}đ (không bằng 10đ hoặc 100đ!)`,
             `Các mức đọc được: ${critPoints.join(" + ")}đ.`, "a2", "",
-            "Chỉnh lại trọng số từng tiêu chí sao cho tổng cộng đúng 10 điểm.");
+            "Chỉnh lại trọng số từng tiêu chí sao cho tổng cộng đúng 10 điểm (hoặc 100 điểm theo thang 100).");
         }
       }
       if (rowWarnings.length) {
