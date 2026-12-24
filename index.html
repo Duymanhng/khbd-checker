@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kiểm Duyệt KHBD Tin học 6–12 | KNTT</title>
-  <meta name="description" content="Tải lên tệp KHBD (.docx, .pdf, .odt...) Tin học lớp 6–12 để web tự động kiểm tra nội dung, căn lề, phông chữ, Rubric theo CV 5512, TT 02/2025, CV 3456, CT GDPT 2018." />
-  <link rel="stylesheet" href="style.css?v=9" />
+  <title>Kiểm Duyệt KHBD Tin học 6–12 | CV 5512 &amp; TT 02/2025</title>
+  <meta name="description" content="Công cụ kiểm duyệt Kế hoạch bài dạy (KHBD) môn Tin học Lớp 6–12 theo Công văn 5512, Chương trình GDPT 2018, Thông tư 02/2025 & Công văn 3456 về Khung Năng lực số." />
+  <link rel="stylesheet" href="style.css?v=10" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
@@ -15,54 +15,72 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
-        <div class="brand-badge" id="brand-badge">KHBD 9</div>
+        <div class="brand-badge" id="brand-badge">KHBD 6–12</div>
         <div>
-          <h1 id="header-title">Kiểm Duyệt KHBD Tin học – Lớp 6 đến 12</h1>
-          <p class="subtitle" id="header-subtitle">
-            Chủ đề 3 (CT2018: D) · <strong>Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet</strong> · Bộ sách <em>Kết nối tri thức với cuộc sống</em>
-          </p>
+          <h1 id="header-title">Kiểm Duyệt KHBD Tin học 6–12</h1>
+          <p class="subtitle" id="header-subtitle">Chuẩn Công văn 5512 · CT GDPT 2018 · Thông tư 02/2025 &amp; Công văn 3456 (Năng lực số)</p>
         </div>
       </div>
       <div class="student-card" id="user-card">
         <div class="user-card-top">
-          <strong id="user-display-name">Chưa đăng nhập</strong>
+          <strong id="user-display-name">Khách (chưa đăng nhập)</strong>
           <button type="button" class="btn-link-light" id="btn-open-login">Đổi</button>
         </div>
-        <div class="muted" id="student-meta">Lớp 9 · 1 tiết (45 phút)</div>
+        <div class="muted" id="student-meta">Lớp 9 · TC2 · 1 tiết (45 phút)</div>
         <div class="sync-badge" id="sync-badge">💾 Lưu cục bộ</div>
       </div>
     </div>
+
+    <!-- 5-FIELD DYNAMIC CONFIG BAR -->
     <div class="container config-bar">
       <label class="cfg-item">
-        <span>Khối lớp</span>
+        <span>1. Khối lớp &amp; Bậc NLS</span>
         <select id="cfg-grade">
-          <option value="6">Lớp 6 (THCS · NLS TC1)</option>
-          <option value="7">Lớp 7 (THCS · NLS TC1)</option>
-          <option value="8">Lớp 8 (THCS · NLS TC2)</option>
-          <option value="9">Lớp 9 (THCS · NLS TC2)</option>
-          <option value="10">Lớp 10 (THPT · NLS NC1)</option>
-          <option value="11">Lớp 11 (THPT · NLS NC1)</option>
-          <option value="12">Lớp 12 (THPT · NLS NC1)</option>
+          <option value="6">Lớp 6 (THCS · TC1 – Trung cấp 1)</option>
+          <option value="7">Lớp 7 (THCS · TC1 – Trung cấp 1)</option>
+          <option value="8">Lớp 8 (THCS · TC2 – Trung cấp 2)</option>
+          <option value="9">Lớp 9 (THCS · TC2 – Trung cấp 2)</option>
+          <option value="10">Lớp 10 (THPT · NC1 – Nâng cao 1)</option>
+          <option value="11">Lớp 11 (THPT · NC1 – Nâng cao 1)</option>
+          <option value="12">Lớp 12 (THPT · NC1 – Nâng cao 1)</option>
         </select>
       </label>
+
       <label class="cfg-item">
-        <span>Thời lượng</span>
-        <select id="cfg-periods">
-          <option value="1">1 tiết (45 phút)</option>
-          <option value="2">2 tiết (90 phút)</option>
-          <option value="3">3 tiết (135 phút)</option>
+        <span>2. Bộ SGK</span>
+        <select id="cfg-book">
+          <option value="KNTT">Kết nối tri thức với cuộc sống (KNTT)</option>
+          <option value="CD">Cánh diều</option>
+          <option value="CTST">Chân trời sáng tạo</option>
+          <option value="FREE">Theo CT GDPT 2018 (tự do)</option>
         </select>
       </label>
+
       <label class="cfg-item hidden" id="cfg-orient-wrap">
-        <span>Định hướng THPT</span>
+        <span>3. Định hướng / Chuyên đề THPT</span>
         <select id="cfg-orient">
-          <option value="ICT">Tin học ứng dụng (ICT)</option>
-          <option value="CS">Khoa học máy tính (CS)</option>
-          <option value="CORE">Cốt lõi (chung cả 2)</option>
+          <option value="core">Cốt lõi (chung ICT &amp; CS)</option>
+          <option value="ICT">Định hướng Tin học ứng dụng (ICT)</option>
+          <option value="CS">Định hướng Khoa học máy tính (CS)</option>
+          <option value="CD">Chuyên đề học tập lựa chọn (35 tiết)</option>
         </select>
       </label>
+
+      <div class="cfg-item">
+        <span>4. Thời lượng</span>
+        <div class="periods-row">
+          <select id="cfg-periods">
+            <option value="1">1 tiết (45')</option>
+            <option value="2">2 tiết (90')</option>
+            <option value="3">3 tiết (135')</option>
+            <option value="custom">Tùy chỉnh...</option>
+          </select>
+          <input type="number" id="cfg-custom-periods" class="hidden custom-periods-input" min="1" max="35" value="10" title="Nhập số tiết tùy chỉnh (1–35)" />
+        </div>
+      </div>
+
       <label class="cfg-item cfg-wide">
-        <span>Bài học / Chế độ kiểm tra</span>
+        <span>5. Chủ đề &amp; Bài học</span>
         <select id="cfg-lesson"></select>
       </label>
     </div>
@@ -73,26 +91,31 @@
       <button class="tab-btn active" data-tab="scanner">📤 Tải Bài &amp; Chấm Tự Động</button>
       <button class="tab-btn" data-tab="history">📜 Lịch Sử Chấm (<span id="history-count-badge">0</span>)</button>
       <button class="tab-btn" data-tab="checklist">✅ Checklist Chi Tiết</button>
-      <button class="tab-btn" data-tab="circulars">⚖️ Thông Tư &amp; Chuẩn 2025–2026</button>
+      <button class="tab-btn" data-tab="circulars">⚖️ Thông Tư &amp; Khung NLS</button>
       <button class="tab-btn" data-tab="comments">💬 Kho Góp Ý Trợ Giảng</button>
-      <button class="tab-btn" data-tab="blueprint" id="tab-btn-blueprint">🧭 Khung Gợi Ý &amp; YCCĐ</button>
+      <button class="tab-btn" data-tab="blueprint" id="tab-btn-blueprint">🧭 Khung Gợi Ý</button>
     </div>
   </nav>
 
   <main class="container main-content">
-    <!-- TAB 1 (DEFAULT): UPLOAD & AUTO-CHECK -->
+    <!-- TAB 1: UPLOAD & AUTO-GRADING -->
     <section id="tab-scanner" class="tab-panel active">
       <div class="card hero-upload">
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Kéo thả hoặc chọn tệp KHBD .docx để kiểm tra">
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Kéo thả hoặc chọn tệp KHBD để kiểm tra">
           <div class="drop-icon">📄</div>
-          <div class="drop-title">Kéo &amp; thả tệp KHBD vào đây để web tự chấm</div>
-          <div class="drop-sub">Hỗ trợ: <code>.docx</code>, <code>.pdf</code>, <code>.odt</code>, <code>.rtf</code>, <code>.html</code>, <code>.txt</code>, <code>.md</code> · Phân tích trực tiếp trên trình duyệt (riêng tư, không tải bài lên server ngoài)</div>
+          <div class="drop-title">Kéo &amp; thả tệp KHBD vào đây, sau đó bấm “Chấm bài ngay”</div>
+          <div class="drop-sub">Hỗ trợ: <code>.docx</code>, <code>.pdf</code>, <code>.odt</code>, <code>.rtf</code>, <code>.html</code>, <code>.txt</code>, <code>.md</code> · Phân tích 100% trên trình duyệt</div>
           <div class="drop-actions">
             <label class="btn btn-primary file-btn">
               <input type="file" id="docx-input" accept=".docx,.doc,.pdf,.odt,.rtf,.html,.htm,.txt,.md" />
               📎 Chọn tệp bài làm
             </label>
-            <button type="button" class="btn btn-secondary" id="btn-load-sample">✨ Thử với bài mẫu lỗi</button>
+            <select id="sample-select" class="sample-select" aria-label="Chọn bài mẫu lỗi theo bậc">
+              <option value="">✨ Thử với 3 bài mẫu lỗi (TC1 / TC2 / NC1)...</option>
+              <option value="TC1">Bài mẫu Lớp 6 (TC1 – Sơ đồ tư duy)</option>
+              <option value="TC2">Bài mẫu Lớp 9 (TC2 – Bài 4 Pháp lí Internet)</option>
+              <option value="NC1">Bài mẫu Lớp 12 (NC1 – Trí tuệ nhân tạo AI)</option>
+            </select>
           </div>
           <div id="loaded-file-name" class="file-status muted">Chưa chọn tệp nào</div>
         </div>
@@ -118,7 +141,7 @@
         </div>
 
         <details class="paste-details">
-          <summary>Hoặc dán trực tiếp nội dung văn bản (nếu chưa có tệp .docx)</summary>
+          <summary>Hoặc dán trực tiếp nội dung văn bản (nếu chưa có tệp)</summary>
           <textarea id="khbd-text" rows="9" placeholder="Dán nội dung KHBD vào đây rồi bấm Chấm bài ngay..."></textarea>
           <div class="paste-actions">
             <button type="button" class="btn btn-grade" id="btn-run-scan">🚀 Chấm nội dung đã dán</button>
@@ -145,6 +168,17 @@
           </div>
         </div>
 
+        <!-- 7-GROUP BREAKDOWN + NLS BADGES -->
+        <div class="card">
+          <div class="results-header">
+            <h3 style="margin:0;">📊 Phân bổ 7 nhóm tiêu chí (A–G) &amp; Mã Năng lực số phát hiện</h3>
+            <button type="button" class="btn btn-secondary hidden" id="btn-toggle-scenarios">💡 Xem gợi ý hoạt động số chuẩn</button>
+          </div>
+          <div id="group-breakdown-grid" class="group-breakdown-grid"></div>
+          <div id="nls-detected-bar" class="nls-detected-bar"></div>
+          <div id="scenario-drawer" class="scenario-drawer hidden"></div>
+        </div>
+
         <div class="filter-bar">
           <div class="pill-filters">
             <button class="filter-chip active" data-sev="all">Tất cả</button>
@@ -164,18 +198,18 @@
 
         <details class="card">
           <summary style="cursor:pointer;font-weight:700;color:var(--primary-dark);">🔍 Xem văn bản web đã trích xuất từ tệp (kiểm tra đối chiếu)</summary>
-          <pre id="extracted-preview" style="white-space:pre-wrap;font-size:0.82rem;max-height:320px;overflow:auto;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid var(--border);margin-top:10px;"></pre>
+          <pre id="extracted-preview" class="extracted-preview"></pre>
         </details>
       </div>
     </section>
 
-    <!-- TAB: HISTORY -->
+    <!-- TAB 2: HISTORY -->
     <section id="tab-history" class="tab-panel">
       <div class="card">
         <div class="results-header">
           <div>
             <h2>📜 Lịch sử các lần chấm</h2>
-            <p class="muted" id="history-owner-note" style="margin:0;">Lưu theo tài khoản Họ tên + Lớp trên trình duyệt (và đồng bộ Firebase nếu đã cấu hình).</p>
+            <p class="muted" id="history-owner-note" style="margin:0;">Lưu theo tài khoản Họ tên + Lớp trên trình duyệt và đồng bộ Firebase.</p>
           </div>
           <div class="action-group">
             <button type="button" class="btn btn-secondary" id="btn-open-fb-cfg">☁️ Cấu hình Firebase</button>
@@ -187,7 +221,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: CHECKLIST -->
+    <!-- TAB 3: DYNAMIC CHECKLIST -->
     <section id="tab-checklist" class="tab-panel">
       <div class="stats-grid">
         <div class="stat-card">
@@ -238,109 +272,61 @@
       <div id="checklist-container"></div>
     </section>
 
-    <!-- TAB 3: CIRCULARS -->
+    <!-- TAB 4: CIRCULARS + NLS QUICK LOOKUP + 19 TERMS -->
     <section id="tab-circulars" class="tab-panel">
-      <div class="card alert-info">
-        <h3>Lưu ý pháp lí quan trọng (cập nhật đến tháng 12/2026)</h3>
-        <p>
-          Khi xây dựng KHBD nộp cuối kì, <strong>căn cứ YCCĐ hiện hành</strong> vẫn là <strong>Thông tư 32/2018/TT-BGDĐT</strong> kết hợp khung KHBD <strong>Công văn 5512</strong> và khung Năng lực số <strong>Thông tư 02/2025/TT-BGDĐT + Công văn 3456/BGDĐT-GDPT</strong>. Các nội dung sửa đổi toàn diện môn Tin học (bắt buộc ở THPT, 52 tiết/năm, tách môn Tiểu học) đang ở giai đoạn <strong>dự thảo lấy ý kiến (CV 9156/BGDĐT-GDPT)</strong> — nên nêu ở phần <em>liên hệ/định hướng cập nhật</em> chứ không tự ý thay thế YCCĐ chính thức.
-        </p>
+      <!-- Dynamic suggested NLS for current lesson -->
+      <div class="card alert-info" id="dynamic-lesson-nls-card"></div>
+
+      <!-- Interactive NLS Quick Lookup -->
+      <div class="card">
+        <h3>🔎 Công cụ Tra cứu nhanh Khung Năng lực số (24 NLTP – TT 02/2025 &amp; CV 3456)</h3>
+        <p class="muted">Tìm theo mã (<code>2.5</code>, <code>3.4.NC1a</code>, <code>6.1</code>) hoặc từ khóa; bấm vào từng dòng để <strong>Copy mã + mô tả</strong> dán thẳng vào KHBD.</p>
+        <div class="toolbar" style="margin-bottom:12px;">
+          <div class="filter-group">
+            <select id="nls-lookup-domain" aria-label="Lọc theo miền năng lực">
+              <option value="all">Tất cả 6 miền năng lực</option>
+              <option value="1">1. Khai thác dữ liệu và thông tin</option>
+              <option value="2">2. Giao tiếp và Hợp tác</option>
+              <option value="3">3. Sáng tạo nội dung số</option>
+              <option value="4">4. An toàn</option>
+              <option value="5">5. Giải quyết vấn đề</option>
+              <option value="6">6. Ứng dụng trí tuệ nhân tạo (AI)</option>
+            </select>
+            <select id="nls-lookup-tier" aria-label="Lọc theo bậc phổ thông">
+              <option value="TC1">TC1 – Lớp 6–7</option>
+              <option value="TC2">TC2 – Lớp 8–9</option>
+              <option value="NC1">NC1 – Lớp 10–12</option>
+              <option value="CB1">CB1 – Lớp 1–3</option>
+              <option value="CB2">CB2 – Lớp 4–5</option>
+            </select>
+            <input type="search" id="nls-lookup-q" placeholder="Tìm mã hoặc mô tả (VD: bản quyền, AI, bảo mật...)" style="min-width:250px;" />
+          </div>
+        </div>
+        <div id="nls-lookup-results"></div>
       </div>
 
+      <!-- 4 Pillars & 5 Tiers -->
+      <div class="card">
+        <h3>🏛️ 4 trụ cột triển khai Khung Năng lực số (CV 3456 &amp; TS. Kiều Phương Thuỳ)</h3>
+        <div id="pillars-grid" class="cards-grid" style="margin-bottom:14px;"></div>
+        <h4>Bảng 5 bậc phổ thông (CV 3456) quy chiếu 8 bậc Thông tư 02/2025</h4>
+        <div id="tiers-table-wrap" class="table-wrap"></div>
+      </div>
+
+      <!-- 19 Legal Terms Dictionary -->
+      <div class="card">
+        <div class="results-header">
+          <h3 style="margin:0;">📖 Từ điển 19 thuật ngữ pháp lí (Điều 2, Thông tư 02/2025/TT-BGDĐT)</h3>
+          <input type="search" id="terms-search" placeholder="Tìm thuật ngữ (VD: Gen AI, Danh tính số...)" />
+        </div>
+        <div id="legal-terms-list"></div>
+      </div>
+
+      <!-- Circulars timeline -->
       <div id="circulars-container" class="cards-grid"></div>
-
-      <div class="card">
-        <h3>So sánh: CT GDPT 2018 gốc vs. Định hướng dự thảo sửa đổi môn Tin học</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Tiêu chí</th>
-                <th>Thông tư 32/2018 (hiện hành)</th>
-                <th>Định hướng dự thảo sửa đổi (lấy ý kiến cuối 2026)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Vị thế môn Tin học ở THPT</strong></td>
-                <td>Môn học lựa chọn (theo định hướng ICT hoặc CS)</td>
-                <td>Đề xuất trở thành môn học bắt buộc ở cả 3 cấp học</td>
-              </tr>
-              <tr>
-                <td><strong>Phân hóa định hướng THPT</strong></td>
-                <td>Chia 2 định hướng: Tin học ứng dụng (ICT) &amp; Khoa học máy tính (CS)</td>
-                <td>Thiết kế 1 chương trình chung cho mọi HS THPT, tăng cường thuật toán, dữ liệu và AI cơ bản</td>
-              </tr>
-              <tr>
-                <td><strong>Cấp Tiểu học</strong></td>
-                <td>Môn <em>Tin học và Công nghệ</em> ghép chung</td>
-                <td>Đề xuất tách thành 2 môn độc lập: Tin học và Công nghệ</td>
-              </tr>
-              <tr>
-                <td><strong>Thời lượng đề xuất</strong></td>
-                <td>Theo khung CT 2018 (THCS 35 tiết/năm, THPT 70 tiết/năm + CĐ)</td>
-                <td>Dự kiến thống nhất 52 tiết/lớp/năm học (chờ Thông tư chính thức)</td>
-              </tr>
-              <tr>
-                <td><strong>An toàn số &amp; Pháp luật (THCS)</strong></td>
-                <td>Tác động tiêu cực, Luật CNTT, nghị định Internet, hành vi vi phạm</td>
-                <td>Mở rộng bảo vệ dữ liệu cá nhân, dấu vết số, kiểm chứng tin giả, xác thực nhiều lớp, nhận diện lừa đảo/deepfake</td>
-              </tr>
-              <tr>
-                <td><strong>Trí tuệ nhân tạo (AI)</strong></td>
-                <td>Chưa đưa thành mạch nội dung bắt buộc ở phổ thông</td>
-                <td>Bám sát <strong>Quyết định 2422/QĐ-BGDĐT (18/08/2026)</strong> tích hợp nội dung AI theo từng độ tuổi</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Bảng 5 mức độ thành thạo Năng lực số theo khối lớp (TS. Kiều Phương Thuỳ – ĐHSP Hà Nội, 15/12/2025)</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Khối lớp (Bậc)</th>
-                <th>Tình huống / Nhiệm vụ dạy học</th>
-                <th>Mức độ tự chủ</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td><strong>Lớp 1–3 (CB1)</strong></td><td>Nhiệm vụ đơn giản</td><td>Với sự hướng dẫn</td></tr>
-              <tr><td><strong>Lớp 4–5 (CB2)</strong></td><td>Nhiệm vụ quen thuộc</td><td>Tự chủ một phần và có hướng dẫn khi cần thiết</td></tr>
-              <tr><td><strong>Lớp 6–7 (TC1)</strong></td><td>Nhiệm vụ xác định rõ ràng, quen thuộc &amp; vấn đề đơn giản</td><td>Tự chủ</td></tr>
-              <tr><td><strong>Lớp 8–9 (TC2)</strong></td><td>Nhiệm vụ xác định rõ ràng và không quen thuộc</td><td>Độc lập theo nhu cầu cá nhân</td></tr>
-              <tr><td><strong>Lớp 10–12 (NC1)</strong></td><td>Các nhiệm vụ phức tạp, vấn đề mới</td><td>Tự chủ hoàn toàn, hướng dẫn người khác</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="small-note">Theo hướng dẫn Bước 3 (slide 25–26): Mục I phải ghi mã NLS kèm động từ hành động cụ thể; Mục II liệt kê công cụ/ứng dụng số; Mục III gắn mã NLS tương ứng vào từng hoạt động và sản phẩm số.</p>
-      </div>
-
-      <div class="card">
-        <h3>Mã chỉ báo Năng lực số gợi ý cho Bài 4 – Tin học 9 (từ tài liệu THCS NLS V6.0)</h3>
-        <p class="muted">Đối chiếu theo <strong>Thông tư 02/2025/TT-BGDĐT</strong> &amp; <strong>Công văn 3456/BGDĐT-GDPT</strong> (Lớp 8–9 thuộc mức <strong>TC2 – Trung cấp 2</strong>):</p>
-        <div class="code-pills">
-          <div class="nls-item">
-            <span class="tag tag-nls">2.5.TC2a</span>
-            <div><strong>Quy tắc ứng xử trên mạng:</strong> Tự áp dụng/minh họa chuẩn mực hành vi và quy tắc ứng xử phù hợp, có đạo đức, văn hóa và tuân thủ pháp luật khi sử dụng dịch vụ Internet.</div>
-          </div>
-          <div class="nls-item">
-            <span class="tag tag-nls">2.5.TC2b</span>
-            <div><strong>Chiến lược giao tiếp số phù hợp:</strong> Thảo luận và lựa chọn cách ứng xử, xử lí tình huống giao tiếp trên mạng có tính đến sự đa dạng văn hóa, độ tuổi và quy định pháp lí.</div>
-          </div>
-          <div class="nls-item">
-            <span class="tag tag-nls">3.3.TC2a</span>
-            <div><strong>Bản quyền và giấy phép:</strong> Giải thích cách bản quyền và giấy phép áp dụng cho dữ liệu, thông tin và nội dung số khi sở hữu, sử dụng và trao đổi trên Internet.</div>
-          </div>
-        </div>
-        <p class="small-note">Lưu ý góp ý của trợ giảng Na Nguyễn: <em>"Sai NL số, phải đối chiếu với TT 02/2025. Nếu chưa biết viết thì không cần thêm vào."</em></p>
-      </div>
     </section>
 
-    <!-- TAB 4: TA COMMENTS -->
+    <!-- TAB 5: TA COMMENTS -->
     <section id="tab-comments" class="tab-panel">
       <div class="toolbar">
         <div class="filter-group">
@@ -357,112 +343,18 @@
       <div id="comments-container"></div>
     </section>
 
-    <!-- TAB 5: BLUEPRINT -->
-    <section id="tab-blueprint" class="tab-panel">
-      <div class="card">
-        <h2>Khung Gợi Ý KHBD 1 Tiết (45 phút) – Bài 4, Tin học 9 KNTT</h2>
-        <div class="meta-grid">
-          <div><strong>Trường / Tổ:</strong> THCS ... / Tổ Tin học (hoặc KHTN)</div>
-          <div><strong>Môn học / Lớp:</strong> Tin học – Lớp 9</div>
-          <div><strong>Bộ sách:</strong> Kết nối tri thức với cuộc sống</div>
-          <div><strong>Chủ đề:</strong> Chủ đề 3 (CT 2018: Chủ đề D) – Đạo đức, pháp luật và văn hoá trong môi trường số</div>
-          <div><strong>Tên bài:</strong> Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet</div>
-          <div><strong>Thời lượng:</strong> 1 tiết (45 phút)</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>1. Yêu cầu cần đạt nguyên văn (Thông tư 32/2018/TT-BGDĐT, tr. 37)</h3>
-        <ul class="clean-list">
-          <li>Trình bày được một số tác động tiêu cực của công nghệ kĩ thuật số đối với đời sống con người và xã hội, nêu được ví dụ minh hoạ.</li>
-          <li>Nêu được một số nội dung liên quan đến luật Công nghệ thông tin, nghị định về sử dụng dịch vụ Internet, các khía cạnh pháp lí của việc sở hữu, sử dụng và trao đổi thông tin.</li>
-          <li>Nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá khi hoạt động trong môi trường số thông qua một vài ví dụ.</li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <h3>2. Gợi ý phân tách Mục I (đúng công thức trong <code>NHỮNG LƯU Ý KHI LÀM KHBD.docx</code>)</h3>
-        <div class="two-col">
-          <div class="mini-box">
-            <h4>a) Về kiến thức (BỎ động từ đo lường)</h4>
-            <ul class="clean-list">
-              <li>Một số tác động tiêu cực của công nghệ kĩ thuật số đối với đời sống con người và xã hội kèm ví dụ minh hoạ.</li>
-              <li>Một số nội dung cơ bản của Luật Công nghệ thông tin, nghị định về quản lí, cung cấp, sử dụng dịch vụ Internet và thông tin trên mạng.</li>
-              <li>Khía cạnh pháp lí của việc sở hữu, sử dụng và trao đổi thông tin trong môi trường số.</li>
-              <li>Một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá trong môi trường số.</li>
-            </ul>
-          </div>
-          <div class="mini-box">
-            <h4>b) Về năng lực Tin học (CHUẨN HÓA động từ)</h4>
-            <p><strong>NLb (Ứng xử phù hợp trong môi trường số):</strong></p>
-            <ul class="clean-list">
-              <li>Trình bày được tác động tiêu cực của công nghệ kĩ thuật số đối với con người, xã hội và nêu được ví dụ minh hoạ.</li>
-              <li>Nêu được một số nội dung cơ bản của Luật CNTT, nghị định về dịch vụ Internet và khía cạnh pháp lí về sở hữu, sử dụng, trao đổi thông tin.</li>
-              <li>Nhận diện và nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá trong môi trường số.</li>
-            </ul>
-            <p class="small-note">Năng lực số (theo TT 02/2025 &amp; CV 3456): <code>2.5.TC2a</code>, <code>2.5.TC2b</code>, <code>3.3.TC2a</code>.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>3. Gợi ý phân bổ thời gian 1 tiết (45 phút) – đủ 4 hoạt động CV 5512</h3>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Hoạt động</th>
-                <th>Thời lượng</th>
-                <th>Hình thức tổ chức gợi ý</th>
-                <th>Học liệu &amp; Sản phẩm kiểm tra</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>HĐ 1: Khởi động</strong></td>
-                <td>5 phút (1'+1'+2'+1')</td>
-                <td>Cá nhân trả lời 2 tình huống ảnh chụp màn hình ngắn gọn (không dùng 5 câu dài)</td>
-                <td>Slide tình huống; bảng Dự kiến trả lời &amp; Xử lí GV</td>
-              </tr>
-              <tr>
-                <td><strong>HĐ 2.1: Tìm hiểu tác động tiêu cực của công nghệ số</strong></td>
-                <td>10 phút (2'+3'+3'+2')</td>
-                <td>Cặp đôi / nhóm 4 phân tích thẻ tình huống (sức khỏe, tin giả, rác thải điện tử, lừa đảo/deepfake) + đối chiếu SGK</td>
-                <td>Phiếu học tập số 1 (Phụ lục 1) đã hoàn thành</td>
-              </tr>
-              <tr>
-                <td><strong>HĐ 2.2: Tìm hiểu một số vấn đề pháp lí khi dùng Internet</strong></td>
-                <td>15 phút (2'+5'+5'+3')</td>
-                <td>Nhóm 4 phân loại hành vi (Hợp pháp / Trái đạo đức–thiếu văn hóa / Vi phạm pháp luật) gắn Luật CNTT, NĐ 147/2024/NĐ-CP hoặc NĐ 72/2013 &amp; bản quyền</td>
-                <td>Phiếu học tập số 2 (Phụ lục 2) + Bảng chốt kiến thức</td>
-              </tr>
-              <tr>
-                <td><strong>HĐ 3: Luyện tập</strong></td>
-                <td>10 phút (1'+4'+3'+2')</td>
-                <td><strong>Cá nhân</strong> (ưu tiên để đánh giá chính xác, tránh ỷ lại nhóm đông): 3–4 câu trắc nghiệm tình huống chuẩn dẫn "Phương án nào sau đây..."</td>
-                <td>Phiếu trả lời cá nhân / bảng đáp án + giải thích</td>
-              </tr>
-              <tr>
-                <td><strong>HĐ 4: Vận dụng</strong></td>
-                <td>5 phút giao việc (làm ở nhà)</td>
-                <td>Dự án nhỏ cá nhân/cặp đôi: thiết kế 1 poster/infographic quy tắc ứng xử hợp pháp trên mạng hoặc báo cáo 1 tình huống thực tế</td>
-                <td>Rubric đánh giá (Phụ lục 3) ghi rõ dùng cho HĐ 4, tổng 10đ khớp nhau</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+    <!-- TAB 6: DYNAMIC BLUEPRINT -->
+    <section id="tab-blueprint" class="tab-panel"></section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Tổng hợp từ thư mục <code>XDKH DH</code>, <code>1_Tài liệu bồi dưỡng chuyên môn</code>, CV 5512, TT 32/2018, TT 02/2025, CV 3456 &amp; góp ý trợ giảng HNUE.</span>
-      <span class="muted">Lưu trạng thái tự động trên trình duyệt (localStorage)</span>
+      <span>Chuẩn hóa theo CV 5512/BGDĐT-GDTrH, Thông tư 32/2018, Thông tư 02/2025, CV 3456/BGDĐT-GDPT &amp; tài liệu bồi dưỡng ĐHSP Hà Nội.</span>
+      <span class="muted">Phiên bản v10 · Module hóa 6–12</span>
     </div>
   </footer>
 
-  <!-- LOGIN MODAL (Name + Class like quiz apps) -->
+  <!-- LOGIN MODAL (Name + Class, no MSV) -->
   <div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <div class="modal-box">
       <h2 id="login-title">👤 Thông tin người kiểm tra</h2>
@@ -486,20 +378,27 @@
   <div id="fb-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
     <div class="modal-box">
       <h2 id="fb-title">☁️ Cấu hình Firebase Firestore</h2>
-      <p class="muted">Dán đối tượng JSON <code>firebaseConfig</code> từ Firebase Console (Project Settings → Web App) để bật đồng bộ Cloud theo Họ tên + Lớp. Nếu để trống, web vẫn lưu lịch sử bình thường trên trình duyệt.</p>
+      <p class="muted">Dán JSON <code>firebaseConfig</code> để đổi project đồng bộ Cloud. Mặc định đã gắn sẵn project <code>khbd-67cdd</code>.</p>
       <textarea id="fb-config-input" rows="8" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
       <div id="fb-status-msg" class="url-feedback hidden"></div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-danger-outline" id="btn-clear-fb-cfg">Gỡ cấu hình</button>
+        <button type="button" class="btn btn-danger-outline" id="btn-clear-fb-cfg">Khôi phục mặc định</button>
         <button type="button" class="btn btn-secondary" id="btn-cancel-fb">Đóng</button>
         <button type="button" class="btn btn-primary" id="btn-save-fb-cfg">💾 Lưu &amp; Kết nối</button>
       </div>
     </div>
   </div>
 
-  <script src="firebase-config.js?v=9"></script>
-  <script src="curriculum.js?v=9"></script>
-  <script src="data.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <!-- MODULAR SCRIPTS -->
+  <script src="firebase-config.js?v=10"></script>
+  <script src="data/lessons-6-12.js?v=10"></script>
+  <script src="data/nls-framework.js?v=10"></script>
+  <script src="data/nls-scenarios.js?v=10"></script>
+  <script src="data/checklist-and-samples.js?v=10"></script>
+  <script src="engine/parsers.js?v=10"></script>
+  <script src="engine/rules-5512.js?v=10"></script>
+  <script src="engine/rules-nls.js?v=10"></script>
+  <script src="engine/rules-mcq.js?v=10"></script>
+  <script src="ui/app.js?v=10"></script>
 </body>
 </html>
