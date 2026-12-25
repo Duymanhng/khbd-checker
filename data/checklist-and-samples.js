@@ -154,7 +154,7 @@ b) Nội dung: Về nhà làm bài tập SGK.`
     book: "KNTT",
     orient: "core",
     lessonId: "tin9-bai4",
-    periods: 1,
+    periods: 2,
     fileName: "mau-loi-lop9-TC2-bai4-phap-li.txt",
     text: `Trường: THCS Chu Văn An
 Tổ: Khoa học tự nhiên
@@ -163,7 +163,7 @@ CHỦ ĐỀ D: ĐẠO ĐỨC, PHÁP LUẬT VÀ VĂN HOÁ TRONG MÔI TRƯỜNG S�
 TÊN BÀI DẠY: BÀI 4. MỘT SỐ VẤN ĐỀ PHÁP LÍ VỀ SỬ DỤNG DỊCH VỤ INTERNET
 Môn học: Tin học; Lớp 9
 Bộ sách: Kết nối tri thức và cuộc sống
-Thời lượng: 1 tiết
+Thời lượng: 2 tiết
 
 I. MỤC TIÊU
 1. Về kiến thức
@@ -327,7 +327,7 @@ window.REFERENCE_SOURCES = [
     grades: [9],
     books: ["KNTT", "FREE"],
     lessonIds: ["tin9-bai4"],
-    desc: "Tài liệu Kế hoạch bài dạy chính thức của Nhà xuất bản Giáo dục Việt Nam (NXBGDVN) dành cho Tin học 9 – Kết nối tri thức với cuộc sống. Hỗ trợ đối chiếu mục tiêu, học liệu và tiến trình dạy học cho Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet (Chủ đề 3 – gồm gợi ý tách 1 tiết từ phân phối chuẩn 2 tiết).",
+    desc: "Tài liệu Kế hoạch bài dạy chính thức của Nhà xuất bản Giáo dục Việt Nam (NXBGDVN) dành cho Tin học 9 – Kết nối tri thức với cuộc sống. Hỗ trợ đối chiếu mục tiêu, học liệu và tiến trình dạy học cho Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet (Chủ đề 3 – phân phối chuẩn 2 tiết / 90 phút: Tiết 1 tác động tiêu cực của công nghệ kĩ thuật số, Tiết 2 sử dụng dịch vụ Internet đúng luật & hành vi vi phạm).",
     url: "https://nxbgdco-my.sharepoint.com/personal/khodulieudungchung_nxbgd_vn/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach%2FKHBD%20Tin%20hoc%209%20%28update%205%2E5%2E2024%29%2Epdf&parent=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach&ga=1&share=cQo8LOvR5K79R5HoAA2CRIjWEgUDbayAp6eV1LVjJbfkI9zxxA",
     linkLabel: "Mở tài liệu PDF trên NXBGDVN ↗"
   },

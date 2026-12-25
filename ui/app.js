@@ -1,7 +1,7 @@
 // UI Controller cho Kiểm Duyệt KHBD Tin học 6–12 (Module hóa hoàn toàn, không hardcode Lớp 9 Bài 4)
 (function () {
   const CHECKLIST_KEY = "khbd_checklist_state_v2";
-  const CFG_KEY = "khbd_cfg_6_12_v2";
+  const CFG_KEY = "khbd_cfg_6_12_v3";
   const USER_KEY = "khbd_user_profile_v1";
   const FB_CFG_KEY = "khbd_firebase_cfg_v1";
   const HISTORY_PREFIX = "khbd_scan_history_v1_";
@@ -20,7 +20,7 @@
     grade: "9",
     book: "KNTT",
     orient: "core",
-    periods: 1,
+    periods: 2,
     customPeriods: 10,
     lessonId: "tin9-bai4"
   });
@@ -1016,11 +1016,11 @@
           <div class="period-split-box">
             <strong>🧩 ${periods < (lesson.periods || 1)
               ? `Gợi ý tách KHBD ${periods} tiết (${mins} phút) từ phân phối chuẩn ${lesson.periods} tiết`
-              : `Phân bổ chuẩn ${lesson.periods} tiết theo SGK & KHBD mẫu NXBGDVN (hữu ích khi tách dạy 1 tiết)`}:</strong>
+              : `Phân bổ chuẩn ${lesson.periods} tiết (${(lesson.periods || 2) * 45} phút) theo SGK & KHBD mẫu NXBGDVN`}:</strong>
             <ul class="clean-list" style="margin-top:6px;">
               ${lesson.periodPlan.map(p => `<li><strong>${escapeHtml(p.label)}:</strong> ${escapeHtml(p.focus)}</li>`).join("")}
             </ul>
-            <div class="muted" style="font-size:0.83rem;">💡 Lưu ý khi làm bài xây dựng KHBD 1 tiết (45 phút): chọn rõ Tiết 1/2 hoặc Tiết 2/2 (hoặc trọng tâm 1 tiết) và ghi rõ <code>Thời gian thực hiện: 1 tiết (45 phút)</code> ở phần đầu KHBD.</div>
+            <div class="muted" style="font-size:0.83rem;">💡 Lưu ý: Khi xây dựng KHBD 2 tiết (90 phút), ghi rõ <code>Thời gian thực hiện: 2 tiết (90 phút)</code> và tổng thời lượng các hoạt động khớp 90 phút (±3 phút).</div>
           </div>
         ` : ""}
       </div>
