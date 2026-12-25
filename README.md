@@ -6,6 +6,7 @@ Công cụ web tĩnh (GitHub Pages) hỗ trợ kiểm duyệt, chấm điểm t�
 - **Công văn 5512/BGDĐT-GDTrH** (Phụ lục IV khung KHBD, Ghi chú 2–3, Mục II.3)
 - **Thông tư 02/2025/TT-BGDĐT** & **Công văn 3456/BGDĐT-GDPT** (Khung Năng lực số 6 miền, 24 NLTP, 5 bậc phổ thông `CB1 → NC1` & 19 thuật ngữ pháp lí Điều 2)
 - Tài liệu bồi dưỡng chuyên môn ĐHSP Hà Nội & kho góp ý trợ giảng
+- **Nguồn KHBD mẫu NXBGDVN:** [KHBD Tin học 9 – Kết nối tri thức với cuộc sống (update 5.5.2024).pdf](https://nxbgdco-my.sharepoint.com/personal/khodulieudungchung_nxbgd_vn/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach%2FKHBD%20Tin%20hoc%209%20%28update%205%2E5%2E2024%29%2Epdf&parent=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach&ga=1&share=cQo8LOvR5K79R5HoAA2CRIjWEgUDbayAp6eV1LVjJbfkI9zxxA)
 
 ## Cấu trúc module
 

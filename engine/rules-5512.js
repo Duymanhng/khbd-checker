@@ -124,7 +124,7 @@ window.Rules5512 = (function () {
           findQuote(objText, actInObjRe));
       }
 
-      // YCCĐ coverage for selected lesson
+      // YCCĐ coverage for selected lesson (supports 1-period split of multi-period lessons)
       if (lesson && !lesson.isGeneral && lesson.yccd && lesson.yccd.length) {
         const yMissing = lesson.yccd.filter(line => {
           const words = (line.toLowerCase().match(/[a-zà-ỹ0-9]{4,}/g) || []).filter(w => !["được", "trong", "những", "thông", "người", "không", "trình", "thành", "bằng", "dụng", "chức"].includes(w));
@@ -133,13 +133,19 @@ window.Rules5512 = (function () {
           const hits = uniq.filter(w => objLower.includes(w)).length;
           return hits < Math.min(2, uniq.length);
         });
+        const coveredCount = lesson.yccd.length - yMissing.length;
+        const isPartialPeriod = lesson.periods && periods < lesson.periods;
         if (!yMissing.length) {
           add(gB, "ok", 6, `Bao phủ đầy đủ ${lesson.yccd.length} YCCĐ trọng tâm của ${lesson.title}`, "", "b3");
+        } else if (isPartialPeriod && coveredCount >= 1) {
+          add(gB, "ok", 6,
+            `Đã bao phủ ${coveredCount}/${lesson.yccd.length} YCCĐ của ${lesson.title} (phù hợp phạm vi ${periods} tiết trích từ bài chuẩn ${lesson.periods} tiết)`,
+            `Các YCCĐ còn lại thuộc tiết khác (đối chiếu thêm ở tab Khung Gợi Ý & KHBD mẫu NXBGDVN nếu cần).`, "b3");
         } else {
           add(gB, "warning", 6,
             `Có thể chưa phủ hết ${yMissing.length}/${lesson.yccd.length} YCCĐ của ${lesson.title}`,
             `Ý cần đối chiếu thêm: ${yMissing.map(s => "“" + s.slice(0, 75) + (s.length > 75 ? "..." : "") + "”").join("; ")}`, "b3", "",
-            "Đối chiếu nguyên văn YCCĐ CT GDPT 2018 ở tab Khung Gợi Ý.");
+            "Đối chiếu nguyên văn YCCĐ CT GDPT 2018 & KHBD tham khảo NXBGDVN ở tab Khung Gợi Ý.");
         }
       }
 

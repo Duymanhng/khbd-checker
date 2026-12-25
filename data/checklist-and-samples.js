@@ -317,6 +317,55 @@ window.CIRCULARS_DATA = [
   { badge: "Dự thảo sửa đổi CT môn Tin học", status: "Dự thảo lấy ý kiến", tagClass: "tag-FORMAT", date: "Cuối 2026 (CV 9156/BGDĐT-GDPT)", desc: "Định hướng đưa Tin học thành môn bắt buộc ở cả 3 cấp (gồm THPT), tách Tin học & Công nghệ ở Tiểu học, 1 chương trình chung ở THPT, thống nhất 52 tiết/năm và tăng cường an toàn mạng, dữ liệu cá nhân, AI." }
 ];
 
+window.REFERENCE_SOURCES = [
+  {
+    id: "nxbgd-khbd-tin9-2024",
+    title: "KHBD Tin học 9 – Bộ sách Kết nối tri thức với cuộc sống (update 5.5.2024)",
+    badge: "KHBD mẫu NXBGDVN · Lớp 9",
+    tagClass: "tag-CT2018",
+    date: "Cập nhật: 05/05/2024",
+    grades: [9],
+    books: ["KNTT", "FREE"],
+    lessonIds: ["tin9-bai4"],
+    desc: "Tài liệu Kế hoạch bài dạy chính thức của Nhà xuất bản Giáo dục Việt Nam (NXBGDVN) dành cho Tin học 9 – Kết nối tri thức với cuộc sống. Hỗ trợ đối chiếu mục tiêu, học liệu và tiến trình dạy học cho Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet (Chủ đề 3 – gồm gợi ý tách 1 tiết từ phân phối chuẩn 2 tiết).",
+    url: "https://nxbgdco-my.sharepoint.com/personal/khodulieudungchung_nxbgd_vn/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach%2FKHBD%20Tin%20hoc%209%20%28update%205%2E5%2E2024%29%2Epdf&parent=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach&ga=1&share=cQo8LOvR5K79R5HoAA2CRIjWEgUDbayAp6eV1LVjJbfkI9zxxA",
+    linkLabel: "Mở tài liệu PDF trên NXBGDVN ↗"
+  },
+  {
+    id: "cv5512-pl4",
+    title: "Công văn 5512/BGDĐT-GDTrH – Phụ lục IV (Khung Kế hoạch bài dạy)",
+    badge: "Chuẩn khung KHBD · 6–12",
+    tagClass: "tag-CV5512",
+    date: "Ban hành: 18/12/2020",
+    grades: [6, 7, 8, 9, 10, 11, 12],
+    books: ["KNTT", "CD", "CTST", "FREE"],
+    lessonIds: [],
+    desc: "Căn cứ kiểm tra cấu trúc 4 phần (I–IV), 4 hoạt động học, đủ 4 tiểu mục a/b/c/d, 4 bước tổ chức thực hiện có chiều sâu (Ghi chú 3), không viết thoại GV–HS (Ghi chú 2) và quy định sử dụng điện thoại di động (Mục II.3)."
+  },
+  {
+    id: "tt32-ct2018-tin",
+    title: "Thông tư 32/2018/TT-BGDĐT – Chương trình GDPT 2018 môn Tin học",
+    badge: "YCCĐ gốc · 6–12",
+    tagClass: "tag-CT2018",
+    date: "Ban hành: 26/12/2018",
+    grades: [6, 7, 8, 9, 10, 11, 12],
+    books: ["KNTT", "CD", "CTST", "FREE"],
+    lessonIds: [],
+    desc: "Nguồn chuẩn nguyên văn Yêu cầu cần đạt (YCCĐ), 5 thành phần Năng lực Tin học (NLa–NLe), 3 Năng lực chung và 5 Phẩm chất cốt lõi dùng để đối chiếu phần I. Mục tiêu."
+  },
+  {
+    id: "tt02-cv3456-nls",
+    title: "Thông tư 02/2025/TT-BGDĐT, CV 3456/BGDĐT-GDPT & Tài liệu tập huấn NLS (ĐHSP Hà Nội)",
+    badge: "Khung Năng lực số · 6–12",
+    tagClass: "tag-NLS",
+    date: "Cập nhật: 2025",
+    grades: [6, 7, 8, 9, 10, 11, 12],
+    books: ["KNTT", "CD", "CTST", "FREE"],
+    lessonIds: [],
+    desc: "Hệ thống 6 miền, 24 năng lực thành phần, 5 bậc phổ thông (CB1–NC1), 19 thuật ngữ pháp lí Điều 2 và nguyên tắc tích hợp NLS thực chất (Slide 25–26 TS. Kiều Phương Thuỳ)."
+  }
+];
+
 window.TA_COMMENTS = [
   {
     doc: "Tuan13", docName: "Nhom1_Tuan13_KHBD.docx", author: "Na Nguyễn", date: "2026-12-06 → 08",

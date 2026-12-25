@@ -2384,28 +2384,25 @@ window.LESSONS_6_12 = [
     "nlsTier": "TC2",
     "orientation": "core",
     "book": "KNTT",
-    "topicCT2018": "Chủ đề B. Mạng máy tính và Internet",
-    "topicBook": "Chủ đề 3: đạo đức, pháp luật và văn hóa trong môi trường số",
-    "title": "Bài 4. Một số vấn đề pháp lý về sử dụng dịch vụ Internet",
+    "topicCT2018": "Chủ đề D. Đạo đức, pháp luật và văn hoá trong môi trường số",
+    "topicBook": "Chủ đề 3. Đạo đức, pháp luật và văn hoá trong môi trường số",
+    "title": "Bài 4. Một số vấn đề pháp lí về sử dụng dịch vụ Internet",
     "periods": 2,
     "yccd": [
-      "Trình bày được một số tác động tiêu cực của công nghệ kỹ thuật số đối với đời sống con người và xã hội, nêu được ví dụ minh họa.- Nêu được một số nội dung liên quan đến luật công nghệ thông tin, nghị định về sử dụng dịch vụ internet, các khía cạnh pháp lý của việc sở hữu, sử dụng và trao đổi thông tin.- Nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hóa khi hoạt động trong môi trường số thông qua một vài ví dụ"
+      "Trình bày được một số tác động tiêu cực của công nghệ kĩ thuật số đối với đời sống con người và xã hội, nêu được ví dụ minh hoạ.",
+      "Nêu được một số nội dung liên quan đến Luật Công nghệ thông tin, nghị định về sử dụng dịch vụ Internet, các khía cạnh pháp lí của việc sở hữu, sử dụng và trao đổi thông tin.",
+      "Nêu được một số hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá khi hoạt động trong môi trường số thông qua một vài ví dụ."
     ],
     "yccdKeywords": [
-      "tác",
-      "động",
-      "tiêu",
-      "cực",
-      "công",
-      "nghệ",
-      "thuật",
-      "đối",
-      "đời",
-      "sống",
-      "con",
-      "hội",
-      "nội",
-      "dung"
+      "tác động tiêu cực",
+      "công nghệ kĩ thuật số",
+      "luật công nghệ thông tin",
+      "nghị định",
+      "dịch vụ internet",
+      "pháp lí",
+      "vi phạm pháp luật",
+      "trái đạo đức",
+      "thiếu văn hoá"
     ],
     "tinCompetencies": [
       "NLb"
@@ -2420,6 +2417,19 @@ window.LESSONS_6_12 = [
       "Quizizz",
       "Canva",
       "Google Forms"
+    ],
+    "periodPlan": [
+      {
+        "label": "Tiết 1/2 (45 phút)",
+        "focus": "Mục 1. Một số tác động tiêu cực của công nghệ kĩ thuật số (ảnh hưởng tới sức khoẻ thể chất/tinh thần, quyền riêng tư, tệ nạn trực tuyến, xã hội) kèm ví dụ minh hoạ & luyện tập nhận diện."
+      },
+      {
+        "label": "Tiết 2/2 (45 phút)",
+        "focus": "Mục 2. Sử dụng dịch vụ Internet đúng luật (Luật CNTT, Nghị định quản lí dịch vụ Internet, khía cạnh pháp lí sở hữu/sử dụng/trao đổi thông tin & các hành vi vi phạm pháp luật, trái đạo đức, thiếu văn hoá) kèm xử lí tình huống."
+      }
+    ],
+    "referenceIds": [
+      "nxbgd-khbd-tin9-2024"
     ]
   },
   {

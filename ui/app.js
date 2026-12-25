@@ -235,9 +235,83 @@
     }
 
     renderChecklist();
+    renderScannerRefBar();
+    renderReferences();
     renderDynamicLessonNlsCard();
     renderNlsLookup();
     renderBlueprint();
+  }
+
+  function getMatchingReferences(ctx, externalOnly = false) {
+    const g = Number(ctx.grade);
+    return (window.REFERENCE_SOURCES || []).filter(ref => {
+      if (externalOnly && !ref.url) return false;
+      const gradeOk = !ref.grades || ref.grades.includes(g);
+      const bookOk = !ref.books || ref.books.includes(ctx.book);
+      const explicitLesson = ref.lessonIds && ref.lessonIds.includes(ctx.lesson?.id);
+      return explicitLesson || (gradeOk && bookOk);
+    });
+  }
+
+  function renderScannerRefBar() {
+    const bar = document.getElementById("scanner-ref-bar");
+    if (!bar) return;
+    const ctx = getContext();
+    const refs = getMatchingReferences(ctx, true);
+    if (!refs.length) {
+      bar.classList.add("hidden");
+      bar.innerHTML = "";
+      return;
+    }
+    const primary = refs[0];
+    const isExactLesson = primary.lessonIds && primary.lessonIds.includes(ctx.lesson?.id);
+    bar.classList.remove("hidden");
+    bar.innerHTML = `
+      <div class="ref-banner-main">
+        <div class="ref-banner-head">
+          <span class="tag tag-CT2018">📚 Nguồn tham khảo chính thức</span>
+          ${isExactLesson ? `<span class="tag tag-ok">★ Khớp bài đang chọn</span>` : ""}
+          <span class="circular-date">${escapeHtml(primary.date || "")}</span>
+        </div>
+        <div class="ref-banner-title">${escapeHtml(primary.title)}</div>
+        <div class="muted" style="font-size:0.84rem;">${escapeHtml(primary.desc)}</div>
+      </div>
+      <div class="ref-banner-actions">
+        <a class="btn btn-primary ref-link-btn" href="${escapeHtml(primary.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(primary.linkLabel || "Mở tài liệu ↗")}</a>
+        <button type="button" class="btn btn-secondary" id="btn-jump-references">Xem tất cả nguồn</button>
+      </div>
+    `;
+    const jumpBtn = document.getElementById("btn-jump-references");
+    if (jumpBtn) {
+      jumpBtn.addEventListener("click", () => {
+        switchTab("circulars");
+        document.getElementById("references-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
+
+  function renderReferences() {
+    const container = document.getElementById("references-container");
+    if (!container) return;
+    const ctx = getContext();
+    const g = Number(ctx.grade);
+    const list = window.REFERENCE_SOURCES || [];
+    container.innerHTML = list.map(ref => {
+      const isMatch = (ref.lessonIds && ref.lessonIds.includes(ctx.lesson?.id)) ||
+        (ref.url && ref.grades?.includes(g) && ref.books?.includes(ctx.book));
+      return `
+        <div class="circular-card ${isMatch ? "ref-card-highlight" : ""}">
+          <div class="badge-row">
+            <span class="tag ${escapeHtml(ref.tagClass || "tag-CV5512")}">${escapeHtml(ref.badge)}</span>
+            ${isMatch ? `<span class="tag tag-ok">★ Khớp cấu hình hiện tại</span>` : ""}
+            <span class="circular-date">${escapeHtml(ref.date || "")}</span>
+          </div>
+          <h4>${escapeHtml(ref.title)}</h4>
+          <p class="muted" style="margin:6px 0 0;">${escapeHtml(ref.desc)}</p>
+          ${ref.url ? `<div style="margin-top:10px;"><a class="btn btn-primary ref-link-btn" href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.linkLabel || "Mở tài liệu tham khảo ↗")}</a></div>` : ""}
+        </div>
+      `;
+    }).join("");
   }
 
   // ======================================================
@@ -925,6 +999,33 @@
       return `<div class="mini-box"><h4><span class="tag tag-nls">${code}</span> ${escapeHtml(sc.name)} (${tierKey})</h4><ul class="clean-list">${ideas.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul></div>`;
     }).join("");
 
+    const matchedExtRefs = getMatchingReferences(ctx, true);
+    const refCardHtml = matchedExtRefs.length ? `
+      <div class="card ref-blueprint-card">
+        <h3>📚 Nguồn tham khảo chính thức cho bài đang chọn</h3>
+        ${matchedExtRefs.map(ref => `
+          <div class="ref-blueprint-row">
+            <div>
+              <div style="font-weight:700;color:var(--primary-dark);">${escapeHtml(ref.title)}</div>
+              <div class="muted" style="font-size:0.86rem;margin-top:3px;">${escapeHtml(ref.desc)}</div>
+            </div>
+            <a class="btn btn-primary ref-link-btn" href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.linkLabel || "Mở tài liệu ↗")}</a>
+          </div>
+        `).join("")}
+        ${lesson.periodPlan ? `
+          <div class="period-split-box">
+            <strong>🧩 ${periods < (lesson.periods || 1)
+              ? `Gợi ý tách KHBD ${periods} tiết (${mins} phút) từ phân phối chuẩn ${lesson.periods} tiết`
+              : `Phân bổ chuẩn ${lesson.periods} tiết theo SGK & KHBD mẫu NXBGDVN (hữu ích khi tách dạy 1 tiết)`}:</strong>
+            <ul class="clean-list" style="margin-top:6px;">
+              ${lesson.periodPlan.map(p => `<li><strong>${escapeHtml(p.label)}:</strong> ${escapeHtml(p.focus)}</li>`).join("")}
+            </ul>
+            <div class="muted" style="font-size:0.83rem;">💡 Lưu ý khi làm bài xây dựng KHBD 1 tiết (45 phút): chọn rõ Tiết 1/2 hoặc Tiết 2/2 (hoặc trọng tâm 1 tiết) và ghi rõ <code>Thời gian thực hiện: 1 tiết (45 phút)</code> ở phần đầu KHBD.</div>
+          </div>
+        ` : ""}
+      </div>
+    ` : "";
+
     tab.innerHTML = `
       <div class="card">
         <div class="results-header">
@@ -940,6 +1041,8 @@
           <div><strong>Công cụ số gợi ý:</strong> ${escapeHtml((lesson.suggestedTools || []).join(", "))}</div>
         </div>
       </div>
+
+      ${refCardHtml}
 
       <div class="card">
         <h3>1. Yêu cầu cần đạt (Thông tư 32/2018/TT-BGDĐT)</h3>

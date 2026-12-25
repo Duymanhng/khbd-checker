@@ -19,7 +19,7 @@
   <meta name="twitter:title" content="Kiểm Duyệt KHBD Tin học 6–12 | CV 5512 &amp; TT 02/2025" />
   <meta name="twitter:description" content="Chấm tự động KHBD Tin học 6–12 chuẩn CV 5512, CT GDPT 2018 &amp; Năng lực số TT 02/2025." />
   <meta name="twitter:image" content="https://duymanhng.github.io/khbd-checker/og-preview.jpg" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=12" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
@@ -105,7 +105,7 @@
       <button class="tab-btn active" data-tab="scanner">📤 Tải Bài &amp; Chấm Tự Động</button>
       <button class="tab-btn" data-tab="history">📜 Lịch Sử Chấm (<span id="history-count-badge">0</span>)</button>
       <button class="tab-btn" data-tab="checklist">✅ Checklist Chi Tiết</button>
-      <button class="tab-btn" data-tab="circulars">⚖️ Thông Tư &amp; Khung NLS</button>
+      <button class="tab-btn" data-tab="circulars">⚖️ Thông Tư, NLS &amp; Tham Khảo</button>
       <button class="tab-btn" data-tab="comments">💬 Kho Góp Ý Trợ Giảng</button>
       <button class="tab-btn" data-tab="blueprint" id="tab-btn-blueprint">🧭 Khung Gợi Ý</button>
     </div>
@@ -162,6 +162,9 @@
           </div>
         </details>
       </div>
+
+      <!-- CONTEXTUAL OFFICIAL REFERENCE BAR -->
+      <div id="scanner-ref-bar" class="card ref-banner hidden"></div>
 
       <!-- RESULTS DASHBOARD -->
       <div id="scan-results" class="scan-results hidden">
@@ -291,6 +294,17 @@
       <!-- Dynamic suggested NLS for current lesson -->
       <div class="card alert-info" id="dynamic-lesson-nls-card"></div>
 
+      <!-- Official Reference Sources & NXBGDVN Sample Lesson Plans -->
+      <div class="card" id="references-section">
+        <div class="results-header">
+          <div>
+            <h3 style="margin:0;">📚 Nguồn tài liệu tham khảo &amp; KHBD mẫu chính thức</h3>
+            <p class="muted" style="margin:4px 0 0;">Tài liệu đối chiếu chuẩn từ NXB Giáo dục Việt Nam, Bộ GD&amp;ĐT và ĐHSP Hà Nội.</p>
+          </div>
+        </div>
+        <div id="references-container" class="cards-grid" style="margin-top:12px;margin-bottom:0;"></div>
+      </div>
+
       <!-- Interactive NLS Quick Lookup -->
       <div class="card">
         <h3>🔎 Công cụ Tra cứu nhanh Khung Năng lực số (24 NLTP – TT 02/2025 &amp; CV 3456)</h3>
@@ -363,8 +377,8 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Chuẩn hóa theo CV 5512/BGDĐT-GDTrH, Thông tư 32/2018, Thông tư 02/2025, CV 3456/BGDĐT-GDPT &amp; tài liệu bồi dưỡng ĐHSP Hà Nội.</span>
-      <span class="muted">Phiên bản v10 · Module hóa 6–12</span>
+      <span>Chuẩn hóa theo CV 5512/BGDĐT-GDTrH, Thông tư 32/2018, Thông tư 02/2025, CV 3456/BGDĐT-GDPT, ĐHSP Hà Nội &amp; <a class="footer-ref-link" href="https://nxbgdco-my.sharepoint.com/personal/khodulieudungchung_nxbgd_vn/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach%2FKHBD%20Tin%20hoc%209%20%28update%205%2E5%2E2024%29%2Epdf&parent=%2Fpersonal%2Fkhodulieudungchung%5Fnxbgd%5Fvn%2FDocuments%2FNXBGDVN%2FTai%2Dlieu%2DSGK%2F09%2ELop%2D9%2FBo%2Dsach%2DKNTT%2F09%2E%20Tin%20hoc%2FTai%20lieu%20gioi%20thieu%20sach&ga=1&share=cQo8LOvR5K79R5HoAA2CRIjWEgUDbayAp6eV1LVjJbfkI9zxxA" target="_blank" rel="noopener noreferrer">KHBD Tin học 9 KNTT (NXBGDVN) ↗</a>.</span>
+      <span class="muted">Phiên bản v12 · Module hóa 6–12</span>
     </div>
   </footer>
 
@@ -404,15 +418,15 @@
   </div>
 
   <!-- MODULAR SCRIPTS -->
-  <script src="firebase-config.js?v=10"></script>
-  <script src="data/lessons-6-12.js?v=10"></script>
-  <script src="data/nls-framework.js?v=10"></script>
-  <script src="data/nls-scenarios.js?v=10"></script>
-  <script src="data/checklist-and-samples.js?v=10"></script>
-  <script src="engine/parsers.js?v=10"></script>
-  <script src="engine/rules-5512.js?v=11"></script>
-  <script src="engine/rules-nls.js?v=10"></script>
-  <script src="engine/rules-mcq.js?v=10"></script>
-  <script src="ui/app.js?v=10"></script>
+  <script src="firebase-config.js?v=12"></script>
+  <script src="data/lessons-6-12.js?v=12"></script>
+  <script src="data/nls-framework.js?v=12"></script>
+  <script src="data/nls-scenarios.js?v=12"></script>
+  <script src="data/checklist-and-samples.js?v=12"></script>
+  <script src="engine/parsers.js?v=12"></script>
+  <script src="engine/rules-5512.js?v=12"></script>
+  <script src="engine/rules-nls.js?v=12"></script>
+  <script src="engine/rules-mcq.js?v=12"></script>
+  <script src="ui/app.js?v=12"></script>
 </body>
 </html>
